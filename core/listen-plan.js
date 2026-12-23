@@ -35,6 +35,16 @@ function* ayahSteps(s, a, round, o, api, seen) {
   if (gap > 0) yield { type: 'wait', seconds: gap };
 }
 
+// The audio can simply run on from `prev` into `next`: the very next ayah of the same mp3 with nothing between.
+export function contiguous(prev, next) {
+  if (prev?.type !== 'play' || next?.type !== 'play' || next.basmala || next.s !== (prev.src ?? prev.s)) return false;
+  return prev.basmala ? next.a === 1 : next.a === prev.a + 1;
+}
+
+// Where a step's audio is over. Alafasy's next voice starts a few hundredths after `to`, so stopping stays just short of it.
+const STOP_LEAD = 0.03;
+export const endOf = (step, next) => (contiguous(step, next) ? next.from : step.to - STOP_LEAD);
+
 // the unit index (word) being recited at time t: units = [[start, end]] seconds, ascending; -1 before the first
 export function unitAt(units, t) {
   let lo = 0;

@@ -39,6 +39,23 @@ export async function cacheSurah(url, onProgress, maxBytes = MAX_OFFLINE_BYTES) 
   } catch { return false; }
 }
 
+// Calls done() once when the audio reaches `end` (seconds); returns cancel(). A timer re-read from the audio's own clock:
+// requestAnimationFrame stops with the screen off and `timeupdate` is up to 250 ms late.
+export function watchEnd(a, end, done) {
+  let timer = 0;
+  const events = ['playing', 'ratechange', 'seeked', 'ended'];
+  const off = () => { clearTimeout(timer); events.forEach((e) => a.removeEventListener(e, arm)); };
+  function arm() {
+    clearTimeout(timer);
+    const left = end - a.currentTime;
+    if (a.ended || (!a.seeking && left <= 0.005)) { off(); done(); return; }
+    if (!a.paused && !a.seeking) timer = setTimeout(arm, (left / a.playbackRate) * 1000);
+  }
+  events.forEach((e) => a.addEventListener(e, arm));
+  arm();
+  return off;
+}
+
 // A handle { done: Promise, stop() } like audio-out's. Muted: nothing is played but the time passes.
 export function playSpan(url, from, to, { rate = 1 } = {}) {
   stopCurrent();
@@ -46,20 +63,23 @@ export function playSpan(url, from, to, { rate = 1 } = {}) {
   let finish;
   const done = new Promise((r) => { finish = r; });
   let timer = null;
-  const h = { done, duration, stop() { clearTimeout(timer); player?.pause(); if (current === h) current = null; finish(); } };
+  let unwatch = null;
+  const h = { done, duration, stop() { clearTimeout(timer); unwatch?.(); player?.pause(); if (current === h) current = null; finish(); } };
   current = h;
   if (isMuted()) { timer = setTimeout(() => h.stop(), duration * 1000); return h; }
   (async () => {
     player ??= new Audio();
     player.pause();
-    player.src = await srcFor(url);
-    player.addEventListener('loadedmetadata', () => {
+    const src = await srcFor(url);
+    if (current !== h) return;
+    player.src = src;
+    player.onloadedmetadata = () => {
+      if (current !== h) return;
       player.playbackRate = rate;
       player.currentTime = from;
+      unwatch = watchEnd(player, to, () => h.stop());
       player.play().catch(() => h.stop());
-      const watch = () => { if (current !== h) return; if (player.currentTime >= to) h.stop(); else requestAnimationFrame(watch); };
-      requestAnimationFrame(watch);
-    }, { once: true });
+    };
   })();
   return h;
 }

@@ -36,12 +36,13 @@ export function liveWord(it, idx, v) {
     classes.push(STATUS_CLASS[it.status]);
     if (it.fresh !== undefined) { classes.push('hz-fresh'); css = `animation-delay:${(it.fresh * 0.08).toFixed(2)}s`; }
     if (it.status === 'missed') { classes.push('hz-err'); data.push(['data-err', String(idx)]); }
-    if (it.block) classes.push('hz-block-word');
+    if (it.fixed) classes.push('hz-fixed');
+    if (it.block) { classes.push('hz-block-word'); data.push(['data-from', t('r.fromHere')]); }
     if (it.here) { classes.push('hz-here'); data.push(['data-i', String(v.pos)]); }
   }
   return { cls: classes.join(' '), css, data };
 }
-export const LIVE_DATA = ['data-mk', 'data-i', 'data-err']; // the word attributes liveWord may set
+export const LIVE_DATA = ['data-mk', 'data-i', 'data-err', 'data-from']; // the word attributes liveWord may set
 export const liveWordSig = (w) => `${w.cls}|${w.css}|${w.data.map((d) => d.join('=')).join(' ')}`;
 
 // What makes the text's layout: titles, words and ayah ends. Same key = same spans in the same places.

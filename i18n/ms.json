@@ -45,6 +45,8 @@
   "r.kind.skipped": "Tertinggal",
   "r.kind.changed": "Membaca perkataan lain",
   "r.kind.added": "Membaca perkataan tambahan",
+  "r.kind.back": "Undur lebih jauh daripada had",
+  "r.fixedLater": "Dibetulkan kemudian",
   "r.kind.peek": "Mengintai",
   "r.listen": "Dengar",
   "r.remove": "Abaikan",
@@ -58,6 +60,8 @@
   "r.empty": "Belum ada kesilapan.",
   "r.hintTip": "Petunjuk: papar perkataan seterusnya (tekan lama untuk baki ayat)",
   "r.blockBanner": "Bacalah perkataan merah dengan betul — kemudian anda boleh teruskan.",
+  "r.fromHere": "Baca dari sini",
+  "r.tally": "Salah: {m} · Betul: {a}% · Perkataan: {w}",
   "r.lg.ok": "Betul",
   "r.lg.bad": "Salah/tertinggal",
   "r.lg.peek": "Petunjuk/intai",
@@ -164,6 +168,8 @@
   "l.prev": "Ayat sebelumnya",
   "l.next": "Ayat seterusnya",
   "l.idle": "Pilih apa yang hendak didengar dan tekan ▶.",
+  "l.toCurrent": "Ke ayat semasa",
+  "l.showPanel": "Tunjukkan kawalan",
   "l.loading": "Memuatkan audio…",
   "l.playing": "Ayat {a} · {k} / {n} kali",
   "l.round": "Pusingan {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "{n} hari lepas",
   "help.1": "<b>Tekan butang mikrofon</b> dan mula membaca; aplikasi mengenali suratnya sendiri (anda juga boleh memilihnya di atas). Menekan <b>■</b> menamatkan sesi dan menyimpannya.",
   "help.2": "Perkataan terbuka semasa anda membaca: <span class=\"hz-ok\">hijau = betul</span>, <span class=\"hz-bad\">merah = salah/tertinggal</span> (dengan perkataan amaran), <span class=\"hz-hint\">ungu = petunjuk/tersekat</span>. Kotak biru berkelip = perkataan yang perlu anda baca sekarang.",
+  "help.2b": "Garis bertitik di bawah perkataan merah = belum dibetulkan; tiada garis = anda membacanya dengan betul kemudian, tetapi masih dikira salah.",
   "help.3": "Jeda dengan butang <b>Jeda</b>, lihat dan dengar perkataan merah, kemudian tekan butang yang sama untuk menyambung. Jika mahu, baca semula dari ayat terdahulu untuk membetulkan kesilapan; aplikasi akan mengikut dari situ.",
   "help.4": "Apabila anda menghabiskan satu surah dan memulakan yang seterusnya (atau mana-mana surah lain), aplikasi beralih sendiri ke sana — ia mengikut selagi anda membaca.",
   "help.5": "<b>Butang mata</b> bertukar antara membaca dari teks (semua teks dipaparkan) dan dari hafazan (teks disembunyikan).",
@@ -623,10 +630,26 @@
    "help": "Tinggi = menangkap walaupun sebutan yang hampir; rendah = lebih longgar",
    "sub": "Kesilapan apa yang ditangkap"
   },
-  "detect.noAdvance": {
-   "label": "Jangan teruskan sebelum kesilapan dibetulkan",
-   "help": "Apabila sesuatu perkataan merah, perkataan seterusnya tidak terbuka sehingga anda membacanya dengan betul",
+  "detect.backAyahs": {
+   "label": "Had mengulang dari belakang",
+   "help": "Mengulang dalam had ini bukan kesilapan; undur lebih jauh dikira satu kesilapan",
+   "options": {
+    "0": "Ayat ini sahaja",
+    "1": "1 ayat sebelumnya",
+    "2": "2 ayat sebelumnya",
+    "3": "3 ayat sebelumnya",
+    "5": "5 ayat sebelumnya"
+   },
    "sub": "Kesilapan apa yang ditangkap"
+  },
+  "detect.noAdvance": {
+   "label": "Selepas kesilapan",
+   "help": "Fleksibel: kesilapan kekal merah dan bacaan diteruskan. Ketat: tempat tidak bergerak sehingga perkataan yang tertinggal atau salah dibaca dengan betul.",
+   "sub": "Kesilapan apa yang ditangkap",
+   "options": {
+    "false": "Fleksibel — biar teruskan",
+    "true": "Ketat — berhenti sehingga dibetulkan"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Ingat kesilapan yang diabaikan",
@@ -648,10 +671,16 @@
    "label": "Jenis bunyi amaran",
    "sub": "Bunyi amaran",
    "options": {
+    "sharp": "Dua bip tajam",
     "two": "Dua nada",
     "beep": "Satu bip",
     "double": "Dua bip"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Kelantangan bunyi kesilapan",
+   "help": "Sekuat mana bunyi kesilapan; bergantung juga pada kelantangan telefon",
+   "sub": "Bunyi amaran"
   },
   "detect.vibrate": {
    "label": "Getar apabila silap",
@@ -953,6 +982,11 @@
    "label": "Tatal mengikut",
    "sub": "Teks"
   },
+  "listen.hidePanel": {
+   "label": "Sembunyikan kawalan semasa main",
+   "help": "Apabila mula dimainkan, panel bawah akan turun; ketik bahagian bawah atau jeda untuk memunculkannya semula",
+   "sub": "Teks"
+  },
   "listen.basmala": {
    "label": "Basmalah pada permulaan surah",
    "help": "Apabila mendengar dari ayat 1, basmalah dibaca dahulu (kecuali Surah Al-Fatihah dan At-Taubah)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Papar kiraan betul, salah dan petunjuk",
+   "sub": "Maklumat di atas"
+  },
+  "view.tally": {
+   "label": "Tunjukkan kiraan semasa",
+   "help": "Menunjukkan bilangan salah, peratus betul dan bilangan perkataan di bawah semasa anda membaca",
    "sub": "Maklumat di atas"
   },
   "view.bnDigits": {

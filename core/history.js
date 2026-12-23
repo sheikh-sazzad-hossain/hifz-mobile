@@ -25,6 +25,18 @@ function outcome(w, peekCounts = true) {
   return null;
 }
 
+// The numbers of a recitation so far. The saved entry and the live bar both come from here, so they cannot differ.
+export function tally(words, peekCounts = true) {
+  const done = words.map((w) => [w, outcome(w, peekCounts)]).filter(([, o]) => o);
+  const correct = done.filter(([, o]) => o === 'right').length;
+  return {
+    words: done.length, correct,
+    missed: done.filter(([w]) => w.status === 'missed' || w.slip).length,
+    stuck: done.filter(([w]) => w.status === 'hint').length,
+    accuracy: done.length ? pyRound((100 * correct) / done.length, 1) : null,
+  };
+}
+
 export const DEFAULT_OPTS = Object.freeze({ clearStreak: CLEAR_STREAK, lookClears: false, good: GOOD, fair: FAIR, gradeWindow: 3, recent: 30, weekDays: 7, minWords: MIN_WORDS,
   maxEvents: MAX_EVENTS, ctxBefore: 2, ctxAfter: 1, hotZones: HOT_ZONES, stripCells: STRIP_CELLS, cellMid: CELL_LEVELS[0], cellDark: CELL_LEVELS[1], peekCounts: true });
 
@@ -92,18 +104,16 @@ export function createHistory({ data = {}, persist = () => {}, now = () => new D
       const end = isoLocal(now());
       for (const [surah, part] of bySurah) {
         if (part.length < cfg.minWords) continue;
-        const errors = part.filter(([, o]) => o === 'error').length;
+        const sums = tally(part.map(([w]) => w), cfg.peekCounts);
         const looked = part.filter(([w]) => w.looked).length;
         const timed = part.filter(([w]) => w.t).map(([w]) => w.t);
         entries.push({
           start: isoLocal(started), end,
           seconds: pyRound(bySurah.size === 1 || !timed.length ? seconds : timed.at(-1)[1] - timed[0][0]),
           surah, ayahs: [...new Set(part.map(([w]) => w.ayah))].sort((a, b) => a - b),
-          words: part.length, correct: part.length - errors,
-          missed: part.filter(([w]) => w.status === 'missed' || w.slip).length,
-          stuck: part.filter(([w]) => w.status === 'hint').length,
+          words: sums.words, correct: sums.correct, missed: sums.missed, stuck: sums.stuck,
           strays: follower._strays,
-          accuracy: pyRound((100 * (part.length - errors)) / part.length, 1),
+          accuracy: sums.accuracy,
           mode: looked === part.length ? 'look' : !looked ? 'hifz' : 'mixed',
           recording: recording ?? null,
           ...(extra.kind ? { kind: extra.kind } : {}),
@@ -113,7 +123,7 @@ export function createHistory({ data = {}, persist = () => {}, now = () => new D
       data.sessions.push(...entries);
       if (extra.weak === false) { persist('sessions'); return entries; } // test.countInHistory off: the result is kept, the weak marks stay
       for (const [w, o] of done) {
-        if (!entries.some((e) => e.surah === w.surah)) continue;
+        if (!entries.some((e) => e.surah === w.surah) || w.back) continue; // w.back: he went too far back; the word itself was right
         const key = `${w.surah}:${w.ayah}:${w.wi}`;
         const r = data.weak[key] ?? { err: 0, streak: 0, total: 0, times: 0 };
         r.times++;
@@ -134,6 +144,12 @@ export function createHistory({ data = {}, persist = () => {}, now = () => new D
       persist('sessions');
       persist('weak');
       return entries;
+    },
+
+    // Mistakes were taken back or restored after these entries were saved: their numbers follow.
+    amend(entries, words) {
+      for (const e of entries) Object.assign(e, tally(words.filter((w) => w.surah === e.surah), O().peekCounts));
+      persist('sessions');
     },
 
     // A finished test (spec C3 §7.10): the words of all its cards as one session per surah, kind 'test'.

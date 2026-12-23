@@ -45,6 +45,8 @@
   "r.kind.skipped": "Atlandı",
   "r.kind.changed": "Başka kelime okundu",
   "r.kind.added": "Fazladan kelime okundu",
+  "r.kind.back": "İzin verilenden fazla geriye",
+  "r.fixedLater": "Sonradan düzeltildi",
   "r.kind.peek": "Göz atıldı",
   "r.listen": "Dinle",
   "r.remove": "Yok say",
@@ -58,6 +60,8 @@
   "r.empty": "Henüz hata yok.",
   "r.hintTip": "İpucu: sonraki kelimeyi göster (ayetin kalanı için basılı tutun)",
   "r.blockBanner": "Kırmızı kelimeyi doğru okuyun — sonra devam edebilirsiniz.",
+  "r.fromHere": "Buradan okuyun",
+  "r.tally": "Hata: {m} · Doğru: %{a} · Kelime: {w}",
   "r.lg.ok": "Doğru",
   "r.lg.bad": "Yanlış/atlandı",
   "r.lg.peek": "İpucu/göz atma",
@@ -164,6 +168,8 @@
   "l.prev": "Önceki ayet",
   "l.next": "Sonraki ayet",
   "l.idle": "Neyi dinleyeceğinizi seçin ve ▶’a basın.",
+  "l.toCurrent": "Okunan ayete git",
+  "l.showPanel": "Denetimleri göster",
   "l.loading": "Ses yükleniyor…",
   "l.playing": "Ayet {a} · {k} / {n} kez",
   "l.round": "Tur {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Son {n} gün",
   "help.1": "<b>Mikrofon düğmesine basın</b> ve okumaya başlayın; uygulama sureyi kendisi bulur (yukarıdan siz de seçebilirsiniz). <b>■</b>’ya basmak oturumu bitirir ve kaydeder.",
   "help.2": "Okudukça kelimeler açılır: <span class=\"hz-ok\">yeşil = doğru</span>, <span class=\"hz-bad\">kırmızı = yanlış/atlandı</span> (uyarı kelimesiyle), <span class=\"hz-hint\">mor = ipucu/takılma</span>. Yanıp sönen mavi kutu = şimdi okumanız gereken kelime.",
+  "help.2b": "Kırmızı kelimenin altındaki noktalı çizgi = henüz düzeltilmedi; çizgi yok = sonradan doğru okudunuz ama yine de hata sayılır.",
   "help.3": "<b>Duraklat</b> düğmesiyle durun, kırmızı kelimelere bakıp dinleyin, sonra aynı düğmeyle devam edin. İsterseniz hatayı düzeltmek için önceki bir ayetten yeniden okuyun; uygulama oradan sizi takip eder.",
   "help.4": "Bir sureyi bitirip sonrakini (veya başka bir sureyi) başlattığınızda uygulama kendisi oraya geçer — okuduğunuz sürece sizi takip eder.",
   "help.5": "<b>Göz düğmesi</b> metinden okuma (tüm metin görünür) ile ezberden okuma (metin gizli) arasında geçiş yapar.",
@@ -623,10 +630,26 @@
    "help": "Yüksek = yakın telaffuzları bile yakalar; düşük = daha hoşgörülü",
    "sub": "Hangi hatalar yakalansın"
   },
-  "detect.noAdvance": {
-   "label": "Hata düzelmeden ilerleme",
-   "help": "Bir kelime kırmızıyken, onu doğru okuyana kadar sonraki kelime açılmaz",
+  "detect.backAyahs": {
+   "label": "Geriden yeniden okuma sınırı",
+   "help": "Bu sınır içinde yeniden okumak hata değildir; daha geriye gitmek bir hata sayılır",
+   "options": {
+    "0": "Yalnız bu ayet",
+    "1": "Önceki 1 ayet",
+    "2": "Önceki 2 ayet",
+    "3": "Önceki 3 ayet",
+    "5": "Önceki 5 ayet"
+   },
    "sub": "Hangi hatalar yakalansın"
+  },
+  "detect.noAdvance": {
+   "label": "Hatadan sonra",
+   "help": "Esnek: hata kırmızı kalır, okuma sürer. Katı: atlanan ya da yanlış kelime doğru okunana kadar yer ilerlemez.",
+   "sub": "Hangi hatalar yakalansın",
+   "options": {
+    "false": "Esnek — devam edeyim",
+    "true": "Katı — düzelene kadar dur"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Yok sayılan hataları hatırla",
@@ -648,10 +671,16 @@
    "label": "Uyarı sesi türü",
    "sub": "Uyarı sesi",
    "options": {
+    "sharp": "İki keskin bip",
     "two": "İki ton",
     "beep": "Tek bip",
     "double": "İki bip"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Hata sesinin yüksekliği",
+   "help": "Hata sesinin ne kadar yüksek olacağı; telefonun kendi sesine de bağlıdır",
+   "sub": "Uyarı sesi"
   },
   "detect.vibrate": {
    "label": "Hatada titret",
@@ -953,6 +982,11 @@
    "label": "Birlikte kaydır",
    "sub": "Metin"
   },
+  "listen.hidePanel": {
+   "label": "Çalarken denetimleri gizle",
+   "help": "Çalma başlayınca alttaki panel aşağı iner; alta dokununca veya duraklatınca geri gelir",
+   "sub": "Metin"
+  },
   "listen.basmala": {
    "label": "Surenin başında Besmele",
    "help": "1. ayetten dinlerken önce Besmele okunur (Fâtiha ve Tevbe suresi hariç)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Doğru, yanlış ve ipucu sayısını göster",
+   "sub": "Üstteki bilgiler"
+  },
+  "view.tally": {
+   "label": "Anlık sayımı göster",
+   "help": "Okurken altta hata sayısını, doğruluk oranını ve kelime sayısını gösterir",
    "sub": "Üstteki bilgiler"
   },
   "view.bnDigits": {

@@ -45,6 +45,8 @@
   "r.kind.skipped": "Terlewat",
   "r.kind.changed": "Membaca kata lain",
   "r.kind.added": "Membaca kata tambahan",
+  "r.kind.back": "Mundur lebih jauh dari batas",
+  "r.fixedLater": "Diperbaiki kemudian",
   "r.kind.peek": "Mengintip",
   "r.listen": "Dengar",
   "r.remove": "Abaikan",
@@ -58,6 +60,8 @@
   "r.empty": "Belum ada kesalahan.",
   "r.hintTip": "Petunjuk: tampilkan kata berikutnya (tahan untuk sisa ayat)",
   "r.blockBanner": "Bacalah kata merah dengan benar — baru Anda bisa lanjut.",
+  "r.fromHere": "Baca dari sini",
+  "r.tally": "Salah: {m} · Benar: {a}% · Kata: {w}",
   "r.lg.ok": "Benar",
   "r.lg.bad": "Salah/terlewat",
   "r.lg.peek": "Petunjuk/intip",
@@ -164,6 +168,8 @@
   "l.prev": "Ayat sebelumnya",
   "l.next": "Ayat berikutnya",
   "l.idle": "Pilih yang ingin didengar lalu tekan ▶.",
+  "l.toCurrent": "Ke ayat yang sedang diputar",
+  "l.showPanel": "Tampilkan kontrol",
   "l.loading": "Memuat audio…",
   "l.playing": "Ayat {a} · {k} / {n} kali",
   "l.round": "Putaran {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "{n} hari terakhir",
   "help.1": "<b>Tekan tombol mikrofon</b> dan mulailah membaca; aplikasi mengenali surahnya sendiri (Anda juga bisa memilihnya di atas). Menekan <b>■</b> mengakhiri sesi dan menyimpannya.",
   "help.2": "Kata terbuka saat Anda membaca: <span class=\"hz-ok\">hijau = benar</span>, <span class=\"hz-bad\">merah = salah/terlewat</span> (dengan kata peringatan), <span class=\"hz-hint\">ungu = petunjuk/tersendat</span>. Kotak biru berkedip = kata yang harus Anda baca sekarang.",
+  "help.2b": "Garis titik-titik di bawah kata merah = belum diperbaiki; tanpa garis = sudah Anda baca benar kemudian, tetapi tetap dihitung salah.",
   "help.3": "Jeda dengan tombol <b>Jeda</b>, lihat dan dengarkan kata-kata merah, lalu tekan tombol yang sama untuk melanjutkan. Jika mau, baca ulang dari ayat sebelumnya untuk memperbaiki kesalahan; aplikasi akan mengikuti dari sana.",
   "help.4": "Saat Anda selesai satu surah dan memulai surah berikutnya (atau surah lain), aplikasi pindah sendiri ke sana — ia mengikuti selama Anda membaca.",
   "help.5": "<b>Tombol mata</b> berpindah antara membaca dari teks (seluruh teks tampil) dan dari hafalan (teks disembunyikan).",
@@ -623,10 +630,26 @@
    "help": "Tinggi = menangkap bahkan pengucapan yang mirip; rendah = lebih longgar",
    "sub": "Kesalahan apa yang ditangkap"
   },
-  "detect.noAdvance": {
-   "label": "Jangan lanjut sebelum kesalahan diperbaiki",
-   "help": "Saat sebuah kata merah, kata berikutnya tidak terbuka sampai Anda membacanya dengan benar",
+  "detect.backAyahs": {
+   "label": "Batas mengulang dari belakang",
+   "help": "Mengulang dalam batas ini bukan kesalahan; mundur lebih jauh dihitung satu kesalahan",
+   "options": {
+    "0": "Hanya ayat ini",
+    "1": "1 ayat sebelumnya",
+    "2": "2 ayat sebelumnya",
+    "3": "3 ayat sebelumnya",
+    "5": "5 ayat sebelumnya"
+   },
    "sub": "Kesalahan apa yang ditangkap"
+  },
+  "detect.noAdvance": {
+   "label": "Setelah kesalahan",
+   "help": "Luwes: kesalahan tetap merah dan bacaan berlanjut. Ketat: tempat tidak maju sampai kata yang terlewat atau salah dibaca benar.",
+   "sub": "Kesalahan apa yang ditangkap",
+   "options": {
+    "false": "Luwes — biarkan lanjut",
+    "true": "Ketat — berhenti sampai diperbaiki"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Ingat kesalahan yang diabaikan",
@@ -648,10 +671,16 @@
    "label": "Jenis bunyi peringatan",
    "sub": "Bunyi peringatan",
    "options": {
+    "sharp": "Dua bip tajam",
     "two": "Dua nada",
     "beep": "Satu bip",
     "double": "Dua bip"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Volume bunyi kesalahan",
+   "help": "Seberapa keras bunyi kesalahan; bergantung juga pada volume ponsel",
+   "sub": "Bunyi peringatan"
   },
   "detect.vibrate": {
    "label": "Getar saat salah",
@@ -953,6 +982,11 @@
    "label": "Gulir mengikuti",
    "sub": "Teks"
   },
+  "listen.hidePanel": {
+   "label": "Sembunyikan kontrol saat memutar",
+   "help": "Saat pemutaran dimulai, panel bawah turun; ketuk bagian bawah atau jeda untuk memunculkannya lagi",
+   "sub": "Teks"
+  },
   "listen.basmala": {
    "label": "Basmalah di awal surah",
    "help": "Saat mendengar dari ayat 1, basmalah dibaca dulu (kecuali Surah Al-Fatihah dan At-Taubah)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Tampilkan jumlah benar, salah, dan petunjuk",
+   "sub": "Informasi di atas"
+  },
+  "view.tally": {
+   "label": "Tampilkan hitungan berjalan",
+   "help": "Menampilkan jumlah salah, persentase benar, dan jumlah kata di bawah saat Anda membaca",
    "sub": "Informasi di atas"
   },
   "view.bnDigits": {

@@ -45,6 +45,8 @@
   "r.kind.skipped": "Omitida",
   "r.kind.changed": "Leyó otra palabra",
   "r.kind.added": "Leyó una palabra de más",
+  "r.kind.back": "Más atrás de lo permitido",
+  "r.fixedLater": "Corregida después",
   "r.kind.peek": "Vistazo",
   "r.listen": "Escuchar",
   "r.remove": "Descartar",
@@ -58,6 +60,8 @@
   "r.empty": "Aún no hay errores.",
   "r.hintTip": "Pista: mostrar la palabra siguiente (mantén pulsado para el resto de la aleya)",
   "r.blockBanner": "Lee bien la palabra roja — después podrás continuar.",
+  "r.fromHere": "Lee desde aquí",
+  "r.tally": "Errores: {m} · Correcto: {a} % · Palabras: {w}",
   "r.lg.ok": "Correcto",
   "r.lg.bad": "Mal/omitido",
   "r.lg.peek": "Pista/vistazo",
@@ -164,6 +168,8 @@
   "l.prev": "Aleya anterior",
   "l.next": "Aleya siguiente",
   "l.idle": "Elige qué escuchar y pulsa ▶.",
+  "l.toCurrent": "Ir a la aleya actual",
+  "l.showPanel": "Mostrar los controles",
   "l.loading": "Cargando audio…",
   "l.playing": "Aleya {a} · {k} / {n} veces",
   "l.round": "Ronda {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Últimos {n} días",
   "help.1": "<b>Pulsa el botón del micrófono</b> y empieza a leer; la app encuentra la sura sola (también puedes elegirla arriba). Pulsar <b>■</b> termina la sesión y la guarda.",
   "help.2": "Las palabras se abren al leer: <span class=\"hz-ok\">verde = correcto</span>, <span class=\"hz-bad\">rojo = mal/omitido</span> (con un aviso), <span class=\"hz-hint\">morado = pista/atasco</span>. El recuadro azul parpadeante = la palabra que debes leer ahora.",
+  "help.2b": "Línea de puntos bajo una palabra roja = aún sin corregir; sin línea = la leíste bien después, pero sigue contando como error.",
   "help.3": "Haz una pausa con el botón <b>Pausa</b>, mira las palabras rojas y escucha, y pulsa el mismo botón para continuar. Si quieres, vuelve a leer desde una aleya anterior para corregir el error; la app seguirá desde ahí.",
   "help.4": "Cuando terminas una sura y empiezas la siguiente (o cualquier otra), la app se mueve sola — te sigue mientras leas.",
   "help.5": "El <b>botón del ojo</b> alterna entre leer del texto (todo el texto visible) y leer de memoria (texto oculto).",
@@ -623,10 +630,26 @@
    "help": "Alto = detecta incluso pronunciaciones cercanas; bajo = más indulgente",
    "sub": "Qué errores detectar"
   },
-  "detect.noAdvance": {
-   "label": "No avanzar hasta corregir un error",
-   "help": "Cuando una palabra está roja, la siguiente no se abre hasta que la leas bien",
+  "detect.backAyahs": {
+   "label": "Hasta dónde puedes volver a leer",
+   "help": "Releer dentro de este límite no es un error; volver más atrás cuenta como un error",
+   "options": {
+    "0": "Solo esta aleya",
+    "1": "La aleya anterior",
+    "2": "2 aleyas anteriores",
+    "3": "3 aleyas anteriores",
+    "5": "5 aleyas anteriores"
+   },
    "sub": "Qué errores detectar"
+  },
+  "detect.noAdvance": {
+   "label": "Después de un error",
+   "help": "Flexible: el error queda en rojo y la lectura sigue. Estricto: el lugar no avanza hasta que leas bien la palabra omitida o errónea.",
+   "sub": "Qué errores detectar",
+   "options": {
+    "false": "Flexible — dejar seguir",
+    "true": "Estricto — parar hasta corregir"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Recordar los errores descartados",
@@ -648,10 +671,16 @@
    "label": "Tipo de aviso sonoro",
    "sub": "Aviso sonoro",
    "options": {
+    "sharp": "Dos pitidos agudos",
     "two": "Dos tonos",
     "beep": "Un pitido",
     "double": "Dos pitidos"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Volumen del sonido de error",
+   "help": "Qué tan fuerte suena el error; también depende del volumen del teléfono",
+   "sub": "Aviso sonoro"
   },
   "detect.vibrate": {
    "label": "Vibrar al fallar",
@@ -953,6 +982,11 @@
    "label": "Desplazar automáticamente",
    "sub": "Texto"
   },
+  "listen.hidePanel": {
+   "label": "Ocultar los controles al reproducir",
+   "help": "Al empezar la reproducción, el panel inferior baja; toca la parte de abajo o pausa para que vuelva",
+   "sub": "Texto"
+  },
   "listen.basmala": {
    "label": "Basmala al inicio de una sura",
    "help": "Al escuchar desde la aleya 1 se recita primero la Basmala (salvo las suras Al-Fatiha y At-Tawba)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Mostrar el recuento de correctas, erróneas y pistas",
+   "sub": "Información arriba"
+  },
+  "view.tally": {
+   "label": "Mostrar el recuento en vivo",
+   "help": "Muestra abajo, mientras recitas, los errores, el acierto y el número de palabras",
    "sub": "Información arriba"
   },
   "view.bnDigits": {

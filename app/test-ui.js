@@ -1,10 +1,10 @@
 // The টেস্ট tab (spec C3 §7): setup, countdown, flash cards followed live by a fixed-mode Follower, scoring, results, resume.
 // The page (main.js) hands in ctx: { S, t, esc, toast, sheet, confirmDlg, openMicSource(onAudio, onEnd), followerDeps(), errorPopup(item), tone, setLive(on), media, goSettings(group) }.
-import { Follower, SAMPLE_RATE } from '../core/follower.js';
+import { Follower, SAMPLE_RATE, mistakeKind } from '../core/follower.js';
 import * as quran from '../core/quran.js';
 import { resolve, countAyahs } from '../core/ranges.js';
 import { createGenerator, optionsFrom, newSeed, tally, resultOf, cardMistakes, suggestions, dayOfYear, cardWords, toggleRemoved } from '../core/testmode.js';
-import { followerOptsFrom } from './engine-cfg.js';
+import { followerOptsFrom, errorLevelFrom } from './engine-cfg.js';
 import { openPicker, rangeIcon, specLabel } from './picker.js';
 import { createTimer, formatTime } from '../core/timer.js';
 import { bn, isoLocal, when } from '../core/bn.js';
@@ -31,6 +31,7 @@ export function createTestUi(ctx) {
   function pending() { return (S.store.get('tests', []) ?? []).findLast?.((x) => x.state === 'paused') ?? [...(S.store.get('tests', []) ?? [])].reverse().find((x) => x.state === 'paused'); }
 
   function drawSetup() {
+    ctx.paintTally(null);
     if (!el) return;
     const m = mem();
     const ranges = S.store.get('ranges', []) ?? [];
@@ -135,8 +136,8 @@ export function createTestUi(ctx) {
     const c = cur.card;
     c.mistakes = [];
     cur.fol.words.forEach((w, k) => {
-      if (w.status === 'missed') c.mistakes.push({ a: w.ayah, wi: w.wi, k, word: w.show || w.word, kind: w.added ? 'added' : w.heard ? 'changed' : 'skipped', heard: w.heard ?? '', removed: false });
-      else if (w.removed) c.mistakes.push({ a: w.ayah, wi: w.wi, k, word: w.show || w.word, kind: w.removed.added ? 'added' : 'changed', heard: w.removed.heard, removed: true });
+      if (w.status === 'missed') c.mistakes.push({ a: w.ayah, wi: w.wi, k, word: w.show || w.word, kind: mistakeKind(w), heard: w.heard ?? '', removed: false });
+      else if (w.removed) c.mistakes.push({ a: w.ayah, wi: w.wi, k, word: w.show || w.word, kind: mistakeKind(w.removed), heard: w.removed.heard, removed: true });
     });
     c.peekMistakes = get('peek.countsAsMistake') ? cur.fol.words.filter((w) => w.status === 'hint').length : 0;
     c.peeks = cur.fol.words.filter((w) => w.status === 'hint').length;
@@ -146,7 +147,7 @@ export function createTestUi(ctx) {
   }
   function sound(pass) {
     if (!get('test.sound')) { return; }
-    const lvl = Math.max(0.15, { off: 0, soft: 0.15, normal: 0.35, loud: 0.6 }[get('detect.errorTone')]);
+    const lvl = Math.max(0.15, errorLevelFrom(get));
     if (pass) { ctx.tone(880, 0.12, lvl); setTimeout(() => ctx.tone(1175, 0.15, lvl), 130); } else { ctx.tone(330, 0.15, lvl); setTimeout(() => ctx.tone(220, 0.3, lvl), 160); }
   }
   function complete(cur, skipped = false) {
@@ -211,6 +212,7 @@ export function createTestUi(ctx) {
     if (T.cur && !T.cur.closed) { const cur = T.cur; collect(cur); if (cur.fol.words.slice(cur.card.hint).some((w) => w.status && w.status !== 'given')) { cur.closed = true; await cur.fol.finish(S.asr); collect(cur); } else { T.cards.pop(); await cur.fol.halt(); } }
     T.cur = null;
     T.phase = 'results';
+    ctx.paintTally(null);
     T.early = !over() && T.opts.endBy === 'count';
     for (const c of T.cards) if (c.fol) { /* keep words for the results view */ }
     showResults(T);
@@ -330,6 +332,7 @@ export function createTestUi(ctx) {
     const i = T.cards.length;
     const q = T.opts.endBy === 'count' ? t('t.qOfN', { i: bn(Math.min(i, total)), n: bn(total) }) : T.opts.endBy === 'time' ? t('t.qTime', { i: bn(i), mm: formatTime(Math.max(0, T.opts.minutes * 60000 - timer.elapsedMs())).slice(0, 5) }) : t('t.qOpen', { i: bn(i) });
     const mist = T.cards.reduce((n, c) => n + cardMistakes(c), 0);
+    ctx.paintTally(T.cards.flatMap((c) => c.fol?.words ?? []), true);
     const slips = T.cards.map((c, k) => `<i class="slip ${c.result ?? ''} ${sh && c === sh.card ? 'cur' : ''}"></i>`).join('') + (total ? Array.from({ length: Math.max(0, total - T.cards.length) }, () => '<i class="slip"></i>').join('') : '');
     let body = '';
     if (sh) {

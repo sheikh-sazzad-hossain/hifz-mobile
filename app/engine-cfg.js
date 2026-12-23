@@ -16,6 +16,8 @@ export const historyOptsFrom = (get) => ({ clearStreak: get('history.clearStreak
   hotZones: get('history.hotZones'), stripCells: get('adv.stripCells'), cellMid: get('adv.cellMid'), cellDark: get('adv.cellDark'), peekCounts: get('peek.countsAsMistake') });
 export const feedbackOptsFrom = (get) => ({ sameAudio: get('adv.sameAudio'), sameHeard: get('adv.sameHeard') });
 export const followerOptsFrom = (get) => ({ changed: get('detect.changed'), skipped: get('detect.skipped'), added: get('detect.added'), stray: get('detect.stray'),
-  noAdvance: get('detect.noAdvance'), silenceHelp: get('recite.silenceHelp'), promptOnLook: get('recite.promptOnLook'), teach: get('detect.teachOnRemove'),
+  noAdvance: get('detect.noAdvance'), backAyahs: get('detect.backAyahs'), silenceHelp: get('recite.silenceHelp'), promptOnLook: get('recite.promptOnLook'), teach: get('detect.teachOnRemove'),
   ctxBefore: get('audio.ctxBefore'), ctxAfter: get('audio.ctxAfter'), myCtx: get('audio.myCtxWords'), slow: get('device.slowPhone') });
+// peak level of the mistake sound, 0 (off) to 1
+export const errorLevelFrom = (get) => Math.min(1, { off: 0, soft: 0.4, normal: 1, loud: 1.25 }[get('detect.errorTone')] * get('detect.errorVolume'));
 export const micOptsFrom = (get) => ({ echoCancel: get('device.echoCancel'), noiseSuppress: get('device.noiseSuppress'), autoGain: get('device.autoGain'), deviceId: get('device.micId') });

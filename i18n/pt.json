@@ -45,6 +45,8 @@
   "r.kind.skipped": "Omitida",
   "r.kind.changed": "Leu outra palavra",
   "r.kind.added": "Leu uma palavra a mais",
+  "r.kind.back": "Mais para trás do que o permitido",
+  "r.fixedLater": "Corrigida depois",
   "r.kind.peek": "Espiada",
   "r.listen": "Ouvir",
   "r.remove": "Dispensar",
@@ -58,6 +60,8 @@
   "r.empty": "Ainda não há erros.",
   "r.hintTip": "Dica: mostrar a próxima palavra (segure para o resto do versículo)",
   "r.blockBanner": "Leia a palavra vermelha corretamente — depois você poderá seguir.",
+  "r.fromHere": "Leia a partir daqui",
+  "r.tally": "Erros: {m} · Correto: {a}% · Palavras: {w}",
   "r.lg.ok": "Correto",
   "r.lg.bad": "Errado/omitido",
   "r.lg.peek": "Dica/espiada",
@@ -164,6 +168,8 @@
   "l.prev": "Versículo anterior",
   "l.next": "Próximo versículo",
   "l.idle": "Escolha o que ouvir e toque em ▶.",
+  "l.toCurrent": "Ir para o versículo atual",
+  "l.showPanel": "Mostrar os controles",
   "l.loading": "Carregando áudio…",
   "l.playing": "Versículo {a} · {k} / {n} vezes",
   "l.round": "Rodada {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Últimos {n} dias",
   "help.1": "<b>Toque no botão do microfone</b> e comece a ler; o app encontra a surata sozinho (você também pode escolhê-la acima). Tocar em <b>■</b> encerra a sessão e a salva.",
   "help.2": "As palavras se abrem conforme você lê: <span class=\"hz-ok\">verde = correto</span>, <span class=\"hz-bad\">vermelho = errado/omitido</span> (com um aviso), <span class=\"hz-hint\">roxo = dica/travada</span>. A caixa azul piscando = a palavra que você deve ler agora.",
+  "help.2b": "Linha pontilhada sob a palavra vermelha = ainda não corrigida; sem linha = você leu certo depois, mas continua contando como erro.",
   "help.3": "Pause com o botão <b>Pausar</b>, veja as palavras vermelhas e ouça, depois toque no mesmo botão para continuar. Se quiser, leia de novo a partir de um versículo anterior para corrigir o erro; o app acompanha dali.",
   "help.4": "Quando você termina uma surata e começa a próxima (ou qualquer outra), o app vai até ela sozinho — ele acompanha enquanto você ler.",
   "help.5": "O <b>botão do olho</b> alterna entre ler pelo texto (todo o texto visível) e ler de memória (texto oculto).",
@@ -623,10 +630,26 @@
    "help": "Alto = pega até pronúncias próximas; baixo = mais tolerante",
    "sub": "Quais erros detectar"
   },
-  "detect.noAdvance": {
-   "label": "Não seguir até corrigir um erro",
-   "help": "Quando uma palavra está vermelha, a próxima não se abre até você lê-la certo",
+  "detect.backAyahs": {
+   "label": "Até onde pode reler para trás",
+   "help": "Reler dentro deste limite não é erro; voltar mais para trás conta como um erro",
+   "options": {
+    "0": "Só este versículo",
+    "1": "O versículo anterior",
+    "2": "2 versículos anteriores",
+    "3": "3 versículos anteriores",
+    "5": "5 versículos anteriores"
+   },
    "sub": "Quais erros detectar"
+  },
+  "detect.noAdvance": {
+   "label": "Depois de um erro",
+   "help": "Flexível: o erro fica vermelho e a leitura continua. Rígido: o lugar não avança até você ler corretamente a palavra omitida ou errada.",
+   "sub": "Quais erros detectar",
+   "options": {
+    "false": "Flexível — deixar seguir",
+    "true": "Rígido — parar até corrigir"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Lembrar erros dispensados",
@@ -648,10 +671,16 @@
    "label": "Tipo de aviso sonoro",
    "sub": "Aviso sonoro",
    "options": {
+    "sharp": "Dois bipes agudos",
     "two": "Dois tons",
     "beep": "Um bipe",
     "double": "Dois bipes"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Volume do som de erro",
+   "help": "Quão alto é o som de erro; depende também do volume do telefone",
+   "sub": "Aviso sonoro"
   },
   "detect.vibrate": {
    "label": "Vibrar ao errar",
@@ -953,6 +982,11 @@
    "label": "Rolar junto",
    "sub": "Texto"
   },
+  "listen.hidePanel": {
+   "label": "Ocultar os controles ao tocar",
+   "help": "Quando começa a tocar, o painel de baixo desce; toque na parte de baixo ou pause para ele voltar",
+   "sub": "Texto"
+  },
   "listen.basmala": {
    "label": "Bismillah no início da surata",
    "help": "Ao ouvir a partir do versículo 1, a Bismillah é recitada primeiro (exceto nas suratas Al-Fatiha e At-Tawba)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Mostrar a contagem de corretas, erradas e dicas",
+   "sub": "Informações no topo"
+  },
+  "view.tally": {
+   "label": "Mostrar a contagem em andamento",
+   "help": "Mostra embaixo, enquanto você recita, os erros, o acerto e o número de palavras",
    "sub": "Informações no topo"
   },
   "view.bnDigits": {

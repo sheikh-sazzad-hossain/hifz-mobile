@@ -398,15 +398,58 @@
    "scale": 100
   },
   {
+   "id": "detect.backAyahs",
+   "group": "recite",
+   "sub": "কোন ভুল ধরবে",
+   "label": "পেছন থেকে আবার পড়ার সীমা",
+   "control": "seg",
+   "default": 1,
+   "plat": "both",
+   "when": "next",
+   "help": "এই সীমার ভেতরে আবার পড়লে ভুল হবে না; এর চেয়ে বেশি পেছনে গেলে একটা ভুল ধরা হবে",
+   "options": [
+    {
+     "v": 0,
+     "label": "শুধু চলতি আয়াত"
+    },
+    {
+     "v": 1,
+     "label": "আগের ১ আয়াত"
+    },
+    {
+     "v": 2,
+     "label": "আগের ২ আয়াত"
+    },
+    {
+     "v": 3,
+     "label": "আগের ৩ আয়াত"
+    },
+    {
+     "v": 5,
+     "label": "আগের ৫ আয়াত"
+    }
+   ]
+  },
+  {
    "id": "detect.noAdvance",
    "group": "recite",
    "sub": "কোন ভুল ধরবে",
-   "label": "ভুল ঠিক না করে এগোবে না",
-   "control": "tog",
+   "label": "ভুলের পর আচরণ",
+   "control": "seg",
    "default": false,
    "plat": "both",
    "when": "next",
-   "help": "কোনো শব্দ লাল হলে সেটা ঠিক করে না পড়া পর্যন্ত পরের শব্দ খুলবে না"
+   "help": "নমনীয়: ভুল লাল থাকে, পড়া চলতে থাকে। কড়াকড়ি: বাদ পড়া বা ভুল শব্দটা ঠিক করে না পড়া পর্যন্ত জায়গা এগোবে না।",
+   "options": [
+    {
+     "v": false,
+     "label": "নমনীয় — চলতে দাও"
+    },
+    {
+     "v": true,
+     "label": "কড়াকড়ি — ঠিক না করা পর্যন্ত থামো"
+    }
+   ]
   },
   {
    "id": "detect.teachOnRemove",
@@ -454,10 +497,14 @@
    "sub": "সতর্ক-শব্দ",
    "label": "সতর্ক-শব্দের ধরন",
    "control": "seg",
-   "default": "two",
+   "default": "sharp",
    "plat": "both",
    "when": "now",
    "options": [
+    {
+     "v": "sharp",
+     "label": "দুটো তীক্ষ্ণ বিপ"
+    },
     {
      "v": "two",
      "label": "দুই সুর"
@@ -471,6 +518,24 @@
      "label": "দুটো বিপ"
     }
    ]
+  },
+  {
+   "id": "detect.errorVolume",
+   "group": "recite",
+   "sub": "সতর্ক-শব্দ",
+   "label": "ভুলের শব্দের ভলিউম",
+   "control": "sld",
+   "default": 0.8,
+   "plat": "both",
+   "when": "now",
+   "help": "ভুলের শব্দ কত জোরে হবে; ফোনের নিজের ভলিউমের ওপরও নির্ভর করে",
+   "range": {
+    "min": 0.1,
+    "max": 1,
+    "step": 0.1
+   },
+   "unit": "pct",
+   "scale": 100
   },
   {
    "id": "detect.vibrate",
@@ -1362,6 +1427,17 @@
    "when": "now"
   },
   {
+   "id": "listen.hidePanel",
+   "group": "listen",
+   "sub": "লেখা",
+   "label": "বাজার সময় কন্ট্রোল লুকাও",
+   "control": "tog",
+   "default": true,
+   "plat": "both",
+   "when": "now",
+   "help": "বাজতে শুরু করলে নিচের প্যানেল নেমে যাবে; নিচে ট্যাপ করলে বা থামালে আবার উঠবে"
+  },
+  {
    "id": "listen.basmala",
    "group": "listen",
    "sub": "লেখা",
@@ -2246,6 +2322,17 @@
    "default": true,
    "plat": "both",
    "when": "now"
+  },
+  {
+   "id": "view.tally",
+   "group": "view",
+   "sub": "ওপরের তথ্য",
+   "label": "চলমান হিসাব দেখাও",
+   "control": "tog",
+   "default": true,
+   "plat": "both",
+   "when": "now",
+   "help": "পড়ার সময় নিচে ভুল, সঠিকের হার আর শব্দের সংখ্যা দেখাবে"
   },
   {
    "id": "view.bnDigits",

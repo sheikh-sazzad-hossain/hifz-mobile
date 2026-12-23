@@ -45,6 +45,8 @@
   "r.kind.skipped": "Übersprungen",
   "r.kind.changed": "Anderes Wort gelesen",
   "r.kind.added": "Zusätzliches Wort gelesen",
+  "r.kind.back": "Weiter zurück als erlaubt",
+  "r.fixedLater": "Später berichtigt",
   "r.kind.peek": "Spicken",
   "r.listen": "Hören",
   "r.remove": "Verwerfen",
@@ -58,6 +60,8 @@
   "r.empty": "Noch keine Fehler.",
   "r.hintTip": "Hinweis: nächstes Wort zeigen (gedrückt halten für den Rest des Verses)",
   "r.blockBanner": "Lies das rote Wort richtig — dann kannst du weitermachen.",
+  "r.fromHere": "Lies ab hier",
+  "r.tally": "Fehler: {m} · Richtig: {a} % · Wörter: {w}",
   "r.lg.ok": "Richtig",
   "r.lg.bad": "Falsch/übersprungen",
   "r.lg.peek": "Hinweis/Spicken",
@@ -164,6 +168,8 @@
   "l.prev": "Vorheriger Vers",
   "l.next": "Nächster Vers",
   "l.idle": "Wähle, was du hören willst, und drücke ▶.",
+  "l.toCurrent": "Zum laufenden Vers",
+  "l.showPanel": "Steuerung anzeigen",
   "l.loading": "Audio wird geladen…",
   "l.playing": "Vers {a} · {k} / {n}-mal",
   "l.round": "Runde {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Letzte {n} Tage",
   "help.1": "<b>Drücke die Mikrofontaste</b> und fang an zu lesen; die App findet die Sure selbst (du kannst sie auch oben wählen). Mit <b>■</b> endet die Sitzung und wird gespeichert.",
   "help.2": "Beim Lesen öffnen sich die Wörter: <span class=\"hz-ok\">grün = richtig</span>, <span class=\"hz-bad\">rot = falsch/übersprungen</span> (mit Warnton), <span class=\"hz-hint\">lila = Hinweis/hängen</span>. Das blinkende blaue Kästchen = das Wort, das du jetzt lesen sollst.",
+  "help.2b": "Gepunktete Linie unter einem roten Wort = noch nicht berichtigt; keine Linie = später richtig gelesen, zählt aber weiter als Fehler.",
   "help.3": "Pausiere mit der Taste <b>Pause</b>, sieh dir die roten Wörter an und hör sie dir an, dann drücke dieselbe Taste zum Fortsetzen. Wenn du magst, lies ab einem früheren Vers erneut, um den Fehler zu korrigieren; die App folgt von dort.",
   "help.4": "Wenn du eine Sure beendest und die nächste (oder eine andere) beginnst, wechselt die App von selbst dorthin — sie folgt, solange du liest.",
   "help.5": "Die <b>Augentaste</b> wechselt zwischen Lesen vom Text (aller Text sichtbar) und Lesen aus dem Gedächtnis (Text verborgen).",
@@ -623,10 +630,26 @@
    "help": "Hoch = erkennt auch ähnliche Aussprachen; niedrig = nachsichtiger",
    "sub": "Welche Fehler erkannt werden"
   },
-  "detect.noAdvance": {
-   "label": "Nicht weitermachen, bis ein Fehler behoben ist",
-   "help": "Wenn ein Wort rot ist, öffnet sich das nächste erst, wenn du es richtig liest",
+  "detect.backAyahs": {
+   "label": "Wie weit zurück du neu lesen darfst",
+   "help": "Neu lesen innerhalb dieser Grenze ist kein Fehler; weiter zurückgehen zählt als ein Fehler",
+   "options": {
+    "0": "Nur diese Aya",
+    "1": "Die vorige Aya",
+    "2": "2 vorige Ayas",
+    "3": "3 vorige Ayas",
+    "5": "5 vorige Ayas"
+   },
    "sub": "Welche Fehler erkannt werden"
+  },
+  "detect.noAdvance": {
+   "label": "Nach einem Fehler",
+   "help": "Locker: Der Fehler bleibt rot und du liest weiter. Streng: Die Stelle rückt erst vor, wenn du das ausgelassene oder falsche Wort richtig liest.",
+   "sub": "Welche Fehler erkannt werden",
+   "options": {
+    "false": "Locker — weiterlesen lassen",
+    "true": "Streng — anhalten bis berichtigt"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Verworfene Fehler merken",
@@ -648,10 +671,16 @@
    "label": "Art des Warntons",
    "sub": "Warnton",
    "options": {
+    "sharp": "Zwei scharfe Pieptöne",
     "two": "Zwei Töne",
     "beep": "Ein Piepton",
     "double": "Zwei Pieptöne"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Lautstärke des Fehlertons",
+   "help": "Wie laut der Fehlerton ist; hängt auch von der Lautstärke des Telefons ab",
+   "sub": "Warnton"
   },
   "detect.vibrate": {
    "label": "Bei Fehler vibrieren",
@@ -953,6 +982,11 @@
    "label": "Mitscrollen",
    "sub": "Text"
   },
+  "listen.hidePanel": {
+   "label": "Steuerung beim Abspielen ausblenden",
+   "help": "Sobald die Wiedergabe beginnt, fährt das untere Feld nach unten; tippe unten oder pausiere, um es zurückzuholen",
+   "sub": "Text"
+  },
   "listen.basmala": {
    "label": "Basmala am Anfang einer Sure",
    "help": "Beim Hören ab Vers 1 wird zuerst die Basmala rezitiert (außer bei Al-Fatiha und At-Tauba)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Anzahl von richtig, falsch und Hinweisen zeigen",
+   "sub": "Infos oben"
+  },
+  "view.tally": {
+   "label": "Laufende Zählung zeigen",
+   "help": "Zeigt beim Rezitieren unten Fehler, Genauigkeit und Anzahl der Wörter",
    "sub": "Infos oben"
   },
   "view.bnDigits": {

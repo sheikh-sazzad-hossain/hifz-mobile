@@ -4,7 +4,8 @@ import { SequenceMatcher } from './difflib.js';
 
 const GAP_COST = 0.7; // inside a mismatch, pairing words below 30% similarity costs more than a gap
 
-export function pair(ref, hyp) {
+// near: how much cheaper a ref word after the last heard one is left out: of a phrase that comes twice, the nearer one is taken.
+export function pair(ref, hyp, near = 0) {
   const n = ref.length;
   const m = hyp.length;
   const sim = ref.map((r) => hyp.map((h) => new SequenceMatcher(r, h).ratio()));
@@ -17,7 +18,7 @@ export function pair(ref, hyp) {
       // Python min() over (cost, move): lowest cost, then lowest move
       let c = cost[i - 1][j - 1] + 1 - sim[i - 1][j - 1];
       let mv = 0;
-      const c1 = cost[i - 1][j] + GAP_COST;
+      const c1 = cost[i - 1][j] + GAP_COST - (j === m ? near : 0);
       if (c1 < c) { c = c1; mv = 1; }
       const c2 = cost[i][j - 1] + GAP_COST;
       if (c2 < c) { c = c2; mv = 2; }

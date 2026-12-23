@@ -51,6 +51,24 @@ export function tone(freq = 440, seconds = 0.25, volume = 0.15) {
   return handle(seconds, osc);
 }
 
+// The sounds of a mistake: [Hz, start s, length s]. sharp (T6) holds its level to the end and is nearly square, so it cuts
+// through a recitation; the older ones die away from their first sample.
+const ERROR_TONES = { sharp: [[1200, 0, 0.08], [1500, 0.12, 0.08]], two: [[440, 0, 0.13], [260, 0.13, 0.32]], beep: [[660, 0, 0.18]], double: [[660, 0, 0.1], [660, 0.18, 0.1]] };
+export function errorSamples(kind, level, rate = 48000) {
+  const tones = ERROR_TONES[kind];
+  const out = new Float32Array(Math.round(rate * Math.max(...tones.map(([, t, d]) => t + d))));
+  for (const [hz, t0, len] of tones) {
+    for (let i = 0; i < Math.round(len * rate); i++) {
+      const t = i / rate;
+      const wave = Math.sin(2 * Math.PI * hz * t);
+      out[Math.round(t0 * rate) + i] = kind === 'sharp' ? level * Math.tanh(3 * wave) / Math.tanh(3) * Math.min(1, t / 0.002, (len - t) / 0.006)
+        : wave * level * (0.0001 / level) ** (t / len);
+    }
+  }
+  return out;
+}
+export const errorSound = (kind, level) => playSamples(errorSamples(kind, level), 48000);
+
 export async function load(urlOrBuffer) {
   const key = typeof urlOrBuffer === 'string' ? urlOrBuffer : null;
   if (key && decoded.has(key)) return decoded.get(key);

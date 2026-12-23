@@ -45,6 +45,8 @@
   "r.kind.skipped": "Skipped",
   "r.kind.changed": "Read another word",
   "r.kind.added": "Read an extra word",
+  "r.kind.back": "Further back than allowed",
+  "r.fixedLater": "Corrected later",
   "r.kind.peek": "Peek",
   "r.listen": "Listen",
   "r.remove": "Dismiss",
@@ -58,6 +60,8 @@
   "r.empty": "No mistakes yet.",
   "r.hintTip": "Hint: show the next word (hold for the rest of the ayah)",
   "r.blockBanner": "Read the red word correctly — then you can move on.",
+  "r.fromHere": "Read from here",
+  "r.tally": "Mistakes: {m} · Correct: {a}% · Words: {w}",
   "r.lg.ok": "Correct",
   "r.lg.bad": "Wrong/skipped",
   "r.lg.peek": "Hint/peek",
@@ -164,6 +168,8 @@
   "l.prev": "Previous ayah",
   "l.next": "Next ayah",
   "l.idle": "Choose what to listen to and press ▶.",
+  "l.toCurrent": "Go to current ayah",
+  "l.showPanel": "Show controls",
   "l.loading": "Loading audio…",
   "l.playing": "Ayah {a} · {k} / {n} times",
   "l.round": "Round {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Last {n} days",
   "help.1": "<b>Press the mic button</b> and start reading; the app finds the surah by itself (you can also choose it above). Pressing <b>■</b> ends the session and saves it.",
   "help.2": "Words open as you read: <span class=\"hz-ok\">green = correct</span>, <span class=\"hz-bad\">red = wrong/skipped</span> (with a warning word), <span class=\"hz-hint\">purple = hint/stuck</span>. The blinking blue box = the word you should read now.",
+  "help.2b": "A dotted line under a red word = not corrected yet; no line = you read it right later, but it still counts as a mistake.",
   "help.3": "Pause with the <b>Pause</b> button, look at the red words and listen, then press the same button to continue. If you like, read again from an earlier ayah to fix the mistake; the app will follow from there.",
   "help.4": "When you finish one surah and start the next (or any other surah) the app moves there by itself — it follows as long as you read.",
   "help.5": "The <b>eye button</b> switches between reading from the text (all text shown) and from memory (text hidden).",
@@ -623,10 +630,26 @@
    "help": "High = catches even close pronunciations; low = more forgiving",
    "sub": "Which mistakes to catch"
   },
-  "detect.noAdvance": {
-   "label": "Do not go on until a mistake is fixed",
-   "help": "When a word is red the next word does not open until you read it correctly",
+  "detect.backAyahs": {
+   "label": "How far back you may read again",
+   "help": "Reading again within this range is not a mistake; going further back counts as one mistake",
+   "options": {
+    "0": "Only this ayah",
+    "1": "The ayah before",
+    "2": "2 ayahs before",
+    "3": "3 ayahs before",
+    "5": "5 ayahs before"
+   },
    "sub": "Which mistakes to catch"
+  },
+  "detect.noAdvance": {
+   "label": "After a mistake",
+   "help": "Flexible: the mistake stays red and you read on. Strict: the place does not move until you read the skipped or wrong word correctly.",
+   "sub": "Which mistakes to catch",
+   "options": {
+    "false": "Flexible — let me go on",
+    "true": "Strict — stop until it is corrected"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Remember dismissed mistakes",
@@ -648,10 +671,16 @@
    "label": "Kind of warning sound",
    "sub": "Warning sound",
    "options": {
+    "sharp": "Two sharp beeps",
     "two": "Two tones",
     "beep": "One beep",
     "double": "Two beeps"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Mistake sound volume",
+   "help": "How loud the mistake sound is; it also depends on the phone’s own volume",
+   "sub": "Warning sound"
   },
   "detect.vibrate": {
    "label": "Vibrate on a mistake",
@@ -953,6 +982,11 @@
    "label": "Scroll along",
    "sub": "Text"
   },
+  "listen.hidePanel": {
+   "label": "Hide controls while playing",
+   "help": "When playing starts, the panel at the bottom slides away; tap the bottom or pause to bring it back",
+   "sub": "Text"
+  },
   "listen.basmala": {
    "label": "Bismillah at the start of a surah",
    "help": "When listening from ayah 1 the Bismillah is recited first (except Surah Fatiha and Tawbah)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Show the count of correct, wrong and hints",
+   "sub": "Information at the top"
+  },
+  "view.tally": {
+   "label": "Show a running tally",
+   "help": "Shows mistakes, accuracy and the number of words at the bottom while you recite",
    "sub": "Information at the top"
   },
   "view.bnDigits": {

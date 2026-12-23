@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { readWav } from '../engine/asr-node.js';
 
-const R = 'D:/Claude/Tarteel_Personal/recordings/';
+const R = 'D:/Claude/1-Heavy/Tarteel_Personal/recordings/';
 function writeWav(file, x) {
   const b = Buffer.alloc(44 + x.length * 2);
   b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);

@@ -45,6 +45,8 @@
   "r.kind.skipped": "Omis",
   "r.kind.changed": "Autre mot lu",
   "r.kind.added": "Mot en trop lu",
+  "r.kind.back": "Retour plus loin que permis",
+  "r.fixedLater": "Corrigé ensuite",
   "r.kind.peek": "Coup d’œil",
   "r.listen": "Écouter",
   "r.remove": "Écarter",
@@ -58,6 +60,8 @@
   "r.empty": "Aucune erreur pour l’instant.",
   "r.hintTip": "Indice : afficher le mot suivant (appui long pour le reste du verset)",
   "r.blockBanner": "Lisez correctement le mot rouge — vous pourrez ensuite continuer.",
+  "r.fromHere": "Lisez à partir d’ici",
+  "r.tally": "Erreurs : {m} · Juste : {a} % · Mots : {w}",
   "r.lg.ok": "Correct",
   "r.lg.bad": "Faux/omis",
   "r.lg.peek": "Indice/coup d’œil",
@@ -164,6 +168,8 @@
   "l.prev": "Verset précédent",
   "l.next": "Verset suivant",
   "l.idle": "Choisissez ce que vous voulez écouter et appuyez sur ▶.",
+  "l.toCurrent": "Aller au verset en cours",
+  "l.showPanel": "Afficher les commandes",
   "l.loading": "Chargement de l’audio…",
   "l.playing": "Verset {a} · {k} / {n} fois",
   "l.round": "Tour {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "{n} derniers jours",
   "help.1": "<b>Appuyez sur le bouton du micro</b> et commencez à lire ; l’app trouve la sourate toute seule (vous pouvez aussi la choisir ci-dessus). Appuyer sur <b>■</b> termine la séance et l’enregistre.",
   "help.2": "Les mots s’ouvrent au fil de la lecture : <span class=\"hz-ok\">vert = correct</span>, <span class=\"hz-bad\">rouge = faux/omis</span> (avec un son d’alerte), <span class=\"hz-hint\">violet = indice/blocage</span>. Le cadre bleu clignotant = le mot à lire maintenant.",
+  "help.2b": "Une ligne pointillée sous un mot rouge = pas encore corrigé ; pas de ligne = vous l’avez bien lu ensuite, mais il compte toujours comme une erreur.",
   "help.3": "Faites une pause avec le bouton <b>Pause</b>, regardez les mots rouges et écoutez, puis appuyez sur le même bouton pour continuer. Si vous voulez, relisez depuis un verset précédent pour corriger l’erreur ; l’app suivra à partir de là.",
   "help.4": "Quand vous finissez une sourate et commencez la suivante (ou une autre), l’app s’y déplace toute seule — elle suit tant que vous lisez.",
   "help.5": "Le <b>bouton œil</b> bascule entre lecture sur le texte (tout le texte affiché) et lecture de mémoire (texte masqué).",
@@ -623,10 +630,26 @@
    "help": "Haut = détecte même les prononciations proches ; bas = plus indulgent",
    "sub": "Quelles erreurs détecter"
   },
-  "detect.noAdvance": {
-   "label": "Ne pas avancer tant qu’une erreur n’est pas corrigée",
-   "help": "Quand un mot est rouge, le suivant ne s’ouvre pas avant que vous le lisiez correctement",
+  "detect.backAyahs": {
+   "label": "Jusqu’où relire en arrière",
+   "help": "Relire dans cette limite n’est pas une erreur ; revenir plus loin compte comme une erreur",
+   "options": {
+    "0": "Ce verset seulement",
+    "1": "Le verset précédent",
+    "2": "2 versets précédents",
+    "3": "3 versets précédents",
+    "5": "5 versets précédents"
+   },
    "sub": "Quelles erreurs détecter"
+  },
+  "detect.noAdvance": {
+   "label": "Après une erreur",
+   "help": "Souple : l’erreur reste rouge et la lecture continue. Strict : la position n’avance pas tant que le mot omis ou faux n’est pas lu correctement.",
+   "sub": "Quelles erreurs détecter",
+   "options": {
+    "false": "Souple — laisser continuer",
+    "true": "Strict — arrêter jusqu’à correction"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Retenir les erreurs écartées",
@@ -648,10 +671,16 @@
    "label": "Type de son d’alerte",
    "sub": "Son d’alerte",
    "options": {
+    "sharp": "Deux bips aigus",
     "two": "Deux tons",
     "beep": "Un bip",
     "double": "Deux bips"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Volume du son d’erreur",
+   "help": "Force du son d’erreur ; dépend aussi du volume du téléphone",
+   "sub": "Son d’alerte"
   },
   "detect.vibrate": {
    "label": "Vibrer en cas d’erreur",
@@ -953,6 +982,11 @@
    "label": "Défilement automatique",
    "sub": "Texte"
   },
+  "listen.hidePanel": {
+   "label": "Masquer les commandes pendant la lecture",
+   "help": "Au début de la lecture, le panneau du bas descend ; touchez le bas de l’écran ou mettez en pause pour le faire revenir",
+   "sub": "Texte"
+  },
   "listen.basmala": {
    "label": "Bismillah au début d’une sourate",
    "help": "En écoutant depuis le verset 1, la Bismillah est récitée d’abord (sauf sourates Al-Fatiha et At-Tawba)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Afficher le nombre de corrects, faux et indices",
+   "sub": "Informations en haut"
+  },
+  "view.tally": {
+   "label": "Afficher le décompte en cours",
+   "help": "Affiche en bas, pendant la récitation, les erreurs, la justesse et le nombre de mots",
    "sub": "Informations en haut"
   },
   "view.bnDigits": {

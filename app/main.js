@@ -4,15 +4,15 @@
 import { registerServiceWorker } from '../engine/sw-register.js';
 import { createRecognizer, modelReady } from '../engine/asr.js';
 import { openMic } from '../engine/mic.js';
-import { tone } from '../engine/audio-out.js';
+import { tone, errorSound } from '../engine/audio-out.js';
 import * as quran from '../core/quran.js';
 import * as alafasy from '../core/alafasy.js';
 import * as indopak from '../core/indopak.js';
-import { Follower, SAMPLE_RATE, applyTuning } from '../core/follower.js';
+import { Follower, SAMPLE_RATE, applyTuning, mistakeKind } from '../core/follower.js';
 import { warmDetect } from '../core/detect.js';
-import { tuningFrom, historyOptsFrom, feedbackOptsFrom, followerOptsFrom, micOptsFrom } from './engine-cfg.js';
+import { tuningFrom, historyOptsFrom, feedbackOptsFrom, followerOptsFrom, micOptsFrom, errorLevelFrom } from './engine-cfg.js';
 import { createTimer, formatTime } from '../core/timer.js';
-import { createHistory } from '../core/history.js';
+import { createHistory, tally } from '../core/history.js';
 import { createFeedback } from '../core/feedback.js';
 import { createReview } from '../core/review.js';
 import { openStore, idbBackend, memoryBackend } from '../core/store.js';
@@ -45,7 +45,7 @@ window.hifz = S;
 function renderHelp() {
   const wait = S.settings ? S.settings.get('recite.waitS') : 2;
   const clear = S.settings ? S.settings.get('history.clearStreak') : 3;
-  const list = Array.from({ length: 11 }, (_, i) => t(`help.${i + 1}`, { wait: num(wait), clear: num(clear) }));
+  const list = Array.from({ length: 11 }, (_, i) => t(`help.${i + 1}`, { wait: num(wait), clear: num(clear) }) + (i === 1 ? ` ${t('help.2b')}` : ''));
   list.push(t('r.help.list'));
   $('help').innerHTML = list.map((h) => `<li>${h}</li>`).join('');
 }
@@ -100,6 +100,7 @@ function onSettingsChange(ids) {
   if (ids.includes('history.clearStreak') || ids.includes('recite.waitS')) renderHelp();
   if (ids.includes('recite.waitS')) { fillWait(); if (S.fol) S.fol.waitS = S.settings.get('recite.waitS'); }
   if (ids.includes('view.lang')) changeLanguage();
+  if (!S.running && ids.length === 1 && ['detect.errorTone', 'detect.toneKind', 'detect.errorVolume'].includes(ids[0])) errorTone(); // to hear what is being set
   if (ids.includes('view.name') || ids.some((id) => id.startsWith('goals.'))) S.homeUi?.draw();
   if (ids.includes('view.theme')) S.settingsUi?.refresh();
   if (ids.some((id) => id.startsWith('view.') || id.startsWith('hide.'))) S.fol && render(true);
@@ -189,6 +190,7 @@ function makeFollower() {
   fol.waitS = S.settings.get('recite.waitS');
   fol.look = S.look;
   S.fol = fol;
+  S.saved = null; // the entries this recitation was saved as
   S.lastVersion = -1;
   return fol;
 }
@@ -203,6 +205,7 @@ function render(force = false) {
   S.view = v;
   paintLive(v, force);
   syncUi(v);
+  if (S.tab === 'recite') paintTally(fol.words, S.running);
   if (v.waiting) return;
   // current line second from the top (the fixed bar covers the lower screen)
   const next = document.querySelector('#hz-live [data-i]');
@@ -261,25 +264,34 @@ function paintLive(v, full) {
   });
 }
 
+// view.tally: mistakes, accuracy and words so far, on top of the bottom bar. `always`: also before the first word, so the bar does not grow under the reciter.
+function paintTally(words, always = false) {
+  const n = words && S.settings.get('view.tally') ? tally(words, S.history.options().peekCounts) : null;
+  const on = !!n && (always || n.words > 0);
+  document.body.classList.toggle('hz-tallied', on);
+  let el = $('hz-tally');
+  if (!el) { $('hz-bar').insertAdjacentHTML('afterbegin', '<div id="hz-tally"></div>'); el = $('hz-tally'); }
+  const text = on ? t('r.tally', { m: bn(n.missed), a: n.accuracy === null ? '—' : bn(n.accuracy), w: bn(n.words) }) : '';
+  if (el.textContent !== text) el.textContent = text;
+}
+
 function errorTone() {
-  const lvl = { off: 0, soft: 0.15, normal: 0.35, loud: 0.6 }[S.settings.get('detect.errorTone')];
+  const lvl = errorLevelFrom(S.settings.get);
   if (!lvl) return;
-  const kind = S.settings.get('detect.toneKind');
-  if (kind === 'two') { tone(440, 0.13, lvl); setTimeout(() => tone(260, 0.32, lvl), 130); }
-  else if (kind === 'beep') tone(660, 0.18, lvl);
-  else { tone(660, 0.1, lvl); setTimeout(() => tone(660, 0.1, lvl), 180); }
+  errorSound(S.settings.get('detect.toneKind'), lvl);
   if (S.settings.get('detect.vibrate')) navigator.vibrate?.(120);
 }
 
 function syncUi(v) {
   const live = !!v.running;
-  if (live && (v.errors > S.lastErrors || (v.stray && v.stray.id !== S.lastStray))) errorTone(); // error tone only while recording
+  if (live && (v.errors > S.lastErrors || v.nudges > S.lastNudges || (v.stray && v.stray.id !== S.lastStray))) errorTone(); // error tone only while recording
   S.lastErrors = v.errors ?? 0;
+  S.lastNudges = v.nudges ?? 0; // strict: still reciting past the red word
   S.lastStray = v.stray ? v.stray.id : null;
   const p = v.prompt;
   if (p && p.id !== S.lastPrompt) { // Alafasy reciting on when the reciter is stuck
     S.lastPrompt = p.id;
-    if (live) S.prompting = media.playSpan(p.src, Number(p.from), Number(p.to) + 0.1); // the prompt always plays at 1x
+    if (live) S.prompting = media.playSpan(p.src, Number(p.from), Number(p.to)); // the prompt always plays at 1x
   }
   if (S.prompting && (!v.playing || !live)) { S.prompting.stop(); S.prompting = null; }
   const pause = $('hz-t-pause');
@@ -315,7 +327,7 @@ async function start() {
   const fol = makeFollower();
   fol.started = new Date();
   S.started = fol.started;
-  S.lastErrors = 0; S.lastStray = null; S.lastPrompt = null;
+  S.lastErrors = S.lastNudges = 0; S.lastStray = null; S.lastPrompt = null;
   timer.start(); timerLoop(); // starts the moment the button is pressed
   try {
     const fake = params.get('fakemic');
@@ -378,9 +390,21 @@ async function stop() {
     const e0 = entries[0];
     S.ui = { ...S.ui, lastRecite: { s: e0.surah, a1: e0.ayahs[0], a2: e0.ayahs.at(-1), lastAyah: e0.ayahs.at(-1) } };
     S.store.set('ui', S.ui);
-    const parts = entries.map((e) => t('a.entry', { english: quran.surahLabel(e.surah), words: bn(e.words), acc: bn(e.accuracy), missed: bn(e.missed), stuck: bn(e.stuck) })).join('; ');
-    $('hz-final').innerHTML = `<div class="hz-done">${esc(t('a.saved', { parts }))}</div>`;
+    S.saved = entries;
+    showSaved();
   }
+  refreshProgress();
+}
+
+function showSaved() {
+  const parts = S.saved.map((e) => t('a.entry', { english: quran.surahLabel(e.surah), words: bn(e.words), acc: bn(e.accuracy), missed: bn(e.missed), stuck: bn(e.stuck) })).join('; ');
+  $('hz-final').innerHTML = `<div class="hz-done">${esc(t('a.saved', { parts }))}</div>`;
+}
+
+function amendSaved() { // red words were taken back or restored after Stop: the saved entry follows the bar
+  if (S.running || !S.saved) return;
+  S.history.amend(S.saved, S.fol.words);
+  showSaved();
   refreshProgress();
 }
 
@@ -432,13 +456,13 @@ function popup() {
       if (rec) media.playClip(rec, { from: Number(c.rfrom), to: Number(c.rto) });
     }
   });
-  pop.querySelector('.hz-right').addEventListener('click', () => { const c = popup.current; if (c?.src) media.playSpan(c.src, Number(c.from), Number(c.to) + 0.1, { rate: S.settings.get('audio.popupSpeed') }); });
+  pop.querySelector('.hz-right').addEventListener('click', () => { const c = popup.current; if (c?.src) media.playSpan(c.src, Number(c.from), Number(c.to), { rate: S.settings.get('audio.popupSpeed') }); });
   pop.querySelector('.hz-okbtn').addEventListener('click', async () => {
     const c = popup.current;
     if (!c) return;
     closePopup();
     if (c.mode === 'err') {
-      if ((S.popFol ?? S.fol)?.remove(c.k)) { toast(S.settings.get('detect.teachOnRemove') ? t('r.removedTaught') : t('r.removed')); await S.store.set('accepted', S.feedback.data); render(true); }
+      if ((S.popFol ?? S.fol)?.remove(c.k)) { toast(S.settings.get('detect.teachOnRemove') ? t('r.removedTaught') : t('r.removed')); await S.store.set('accepted', S.feedback.data); render(true); if (!S.popFol) amendSaved(); }
     } else await forgetMark(c.wk);
   });
   return pop;
@@ -452,7 +476,6 @@ function openPopup(c) { // c: { mode: 'err' | 'wk', word, pre, post, heard, hear
   const pop = popup();
   popup.current = c;
   const meta = pop.querySelector('.hz-meta');
-  meta.hidden = c.mode === 'err';
   const left = pop.querySelector('.hz-left');
   left.hidden = !(c.mode === 'wk' && c.left > 0);
   left.replaceChildren();
@@ -460,7 +483,8 @@ function openPopup(c) { // c: { mode: 'err' | 'wk', word, pre, post, heard, hear
     left.append(part('hz-left-main', t('a.leftMain', { n: bn(c.left) })));
     left.append(part('hz-left-sub', (Number(c.streak) > 0 ? t('a.leftStreak', { n: bn(c.streak) }) : '') + t('a.leftSub')));
   }
-  meta.textContent = c.mode === 'wk' ? `${t('a.wkMeta', { kind: c.kind, count: bn(c.count), last: c.last })}${S.settings.get('history.popupTimes') && c.times ? ` · ${t('h.times', { t: bn(c.times), e: bn(c.count) })}` : ''}` : '';
+  meta.textContent = c.mode === 'err' ? [c.kind && t(`r.kind.${c.kind}`), c.fixed && t('r.fixedLater')].filter(Boolean).join(' · ') : `${t('a.wkMeta', { kind: c.kind, count: bn(c.count), last: c.last })}${S.settings.get('history.popupTimes') && c.times ? ` · ${t('h.times', { t: bn(c.times), e: bn(c.count) })}` : ''}`;
+  meta.hidden = !meta.textContent;
   pop.querySelector('.hz-said-lbl').textContent = t(c.mode === 'err' ? 'a.saidErr' : 'a.saidWk');
   const said = pop.querySelector('.hz-said');
   said.replaceChildren();
@@ -487,7 +511,7 @@ function openPopup(c) { // c: { mode: 'err' | 'wk', word, pre, post, heard, hear
 function errorPopup(item, fol = null) {
   S.popFol = fol;
   const e = item.error;
-  openPopup({ mode: 'err', k: e.k, word: e.word, pre: e.pre, post: e.post, heard: e.heard, heardpre: e.heardPre, clip: e.clip,
+  openPopup({ mode: 'err', k: e.k, kind: e.kind, fixed: e.fixed, word: e.word, pre: e.pre, post: e.post, heard: e.heard, heardpre: e.heardPre, clip: e.clip,
     src: e.alafasy?.[0], from: e.alafasy?.[1], to: e.alafasy?.[2] });
 }
 
@@ -522,6 +546,7 @@ async function forgetMark(key) {
   toast(t(taught ? 'a.markClearedTaught' : 'a.markCleared'));
   refreshProgress();
   render(true);
+  return taught;
 }
 
 async function forgetSurah() {
@@ -550,12 +575,13 @@ function mistakeRows() {
   const units = fol.units();
   const rows = [];
   units.forEach((u, ui) => {
-    const ks = u.filter((k) => fol.words[k].status === 'missed' || fol.words[k].removed || (fol.words[k].status === 'hint' && S.settings.get('peek.countsAsMistake')));
+    const ks = u.filter((k) => fol.words[k].status === 'missed' || fol.words[k].removed || (fol.words[k].slip && fol.words[k].status !== 'hint') || (fol.words[k].status === 'hint' && S.settings.get('peek.countsAsMistake')));
     if (!ks.length) return;
     const w = fol.words[ks[0]];
-    const kind = w.status === 'hint' ? 'peek' : w.added ? 'added' : (w.heard ? 'changed' : 'skipped');
+    const gone = w.removed && w.status !== 'missed';
+    const kind = gone ? mistakeKind(w.removed) : w.status === 'missed' ? mistakeKind(w) : 'peek'; // (slip: prompted, then recited; the bar and the history count it)
     const [pre, post] = fol._neighbours(ui, units, 2, 1);
-    rows.push({ k: ks[0], removed: !!w.removed && w.status !== 'missed', kind: w.removed && w.status !== 'missed' ? (w.removed.added ? 'added' : w.removed.heard ? 'changed' : 'skipped') : kind, text: fol._unitText(u), pre, post, ayah: w.ayah, error: w.status === 'missed' ? { k: ks[0], word: fol._unitText(u), pre, post, heard: w.heard ?? '', heardPre: w.heardPre ?? '', clip: w.clipCtx ?? w.clip ?? null, alafasy: alafasy.follower.contextAudio(w.surah, w.ayah, w.wi, S.settings.get('audio.ctxBefore'), S.settings.get('audio.ctxAfter')) } : null });
+    rows.push({ k: ks[0], removed: !!gone, kind, slip: !gone && !!w.slip, fixed: !gone && !!w.fixed, text: fol._unitText(u), pre, post, ayah: w.ayah, error: w.status === 'missed' ? { k: ks[0], word: fol._unitText(u), pre, post, heard: w.heard ?? '', heardPre: w.heardPre ?? '', clip: w.clipCtx ?? w.clip ?? null, alafasy: alafasy.follower.contextAudio(w.surah, w.ayah, w.wi, S.settings.get('audio.ctxBefore'), S.settings.get('audio.ctxAfter')) } : null });
   });
   return rows;
 }
@@ -565,12 +591,12 @@ function openMistakeList() {
     const live = rows.filter((r) => !r.removed);
     const gone = rows.filter((r) => r.removed);
     const row = (r) => `<div class="ml-row"><div class="hz-ar ml-w"><span class="hz-ctx">${esc(r.pre)}</span> <b>${esc(r.text)}</b> <span class="hz-ctx">${esc(r.post)}</span></div>
-      <div class="ml-m">${esc(t('r.ayahRef', { a: bn(r.ayah) }))} · ${esc(t(`r.kind.${r.kind}`))}</div>
+      <div class="ml-m">${esc(t('r.ayahRef', { a: bn(r.ayah) }))} · ${esc(t(`r.kind.${r.kind}`))}${r.fixed ? ` · ${esc(t('r.fixedLater'))}` : ''}</div>
       <div class="btn-row">${r.removed ? `<button class="btn" data-ml="restore" data-k="${r.k}">${esc(t('r.restore'))}</button>` : r.kind === 'peek' ? '' : `<button class="btn" data-ml="listen" data-k="${r.k}">${ICONS.speaker} ${esc(t('r.listen'))}</button><button class="btn" data-ml="remove" data-k="${r.k}">${esc(t('r.remove'))}</button>`}</div></div>`;
     sh.el.querySelector('.ml-body').innerHTML = (live.length ? live.map(row).join('') : `<p class="hp-note">${esc(t('r.empty'))}</p>`)
       + (gone.length ? `<h3 class="hp-h">${esc(t('r.removedTitle', { n: bn(gone.length) }))}</h3>${gone.map(row).join('')}` : '')
       + (live.some((r) => r.kind !== 'peek') ? `<div class="btn-row"><button class="btn btn-red" data-ml="all">${esc(t('r.removeAll'))}</button></div>` : '');
-    sh.el.querySelector('h2').textContent = t('r.listTitle', { n: bn(live.filter((r) => r.kind !== 'peek').length) });
+    sh.el.querySelector('h2').textContent = t('r.listTitle', { n: bn(live.filter((r) => r.kind !== 'peek' || r.slip).length) });
     return rows;
   };
   const sh = sheet(`<h2></h2><div class="ml-body"></div>`, { cls: 'ml' });
@@ -579,17 +605,18 @@ function openMistakeList() {
     const b = e.target.closest('[data-ml]');
     if (!b) return;
     const k = Number(b.dataset.k);
-    if (b.dataset.ml === 'listen') { const r = rows.find((x) => x.k === k); if (r?.error) { sh.close(); openPopup({ mode: 'err', k, word: r.error.word, pre: r.error.pre, post: r.error.post, heard: r.error.heard, heardpre: r.error.heardPre, clip: r.error.clip, src: r.error.alafasy?.[0], from: r.error.alafasy?.[1], to: r.error.alafasy?.[2] }); } return; }
+    if (b.dataset.ml === 'listen') { const r = rows.find((x) => x.k === k); if (r?.error) { sh.close(); S.popFol = null; openPopup({ mode: 'err', k, kind: r.kind, fixed: r.fixed, word: r.error.word, pre: r.error.pre, post: r.error.post, heard: r.error.heard, heardpre: r.error.heardPre, clip: r.error.clip, src: r.error.alafasy?.[0], from: r.error.alafasy?.[1], to: r.error.alafasy?.[2] }); } return; }
     if (b.dataset.ml === 'all') {
       if (!(await confirmDlg(t('r.removeAllQ')))) return;
       for (const r of rows) if (!r.removed && r.kind !== 'peek') S.fol.remove(r.k);
     } else if (b.dataset.ml === 'remove') {
       const w = S.fol.words[k];
-      if (!S.running && S.fol.len) await forgetMark(`${w.surah}:${w.ayah}:${w.wi}`); // after stop: the saved mark is forgotten (§6.6)
+      if (!S.running && S.fol.len) S.fol.remove(k, (await forgetMark(`${w.surah}:${w.ayah}:${w.wi}`)) > 0); // after stop: the saved mark is forgotten too (§6.6)
       else { S.fol.remove(k); toast(S.settings.get('detect.teachOnRemove') ? t('r.removedTaught') : t('r.removed')); }
     } else if (b.dataset.ml === 'restore') { S.fol.restore(k); toast(t('r.restored')); }
     await S.store.set('accepted', S.feedback.data);
     render(true);
+    amendSaved();
     rows = draw();
   });
 }
@@ -690,6 +717,7 @@ function selectTab(tab, { instant = false } = {}) {
       $(`panel-${id}`).hidden = id !== tab;
     }
     placeRibbon();
+    paintTally(tab === 'recite' ? S.fol?.words : null, S.running);
     if (!S.running && !S.testLive) $('hz-timer').hidden = true; // the timer belongs to a recording in progress
     if (tab === 'progress') refreshProgress();
     if (tab === 'home') S.homeUi?.draw();
@@ -779,7 +807,7 @@ async function boot() {
   S.review = createReview({ history: S.history, feedback: S.feedback, getRecording: (n) => S.recCache.get(n), persist: () => S.store.set('index', data.index) });
 
   S.memUi = createMemorizedUi({ el: $('pg-memorized'), store: S.store, history: S.history, settings: S.settings, onChange: () => S.homeUi?.draw() });
-  S.testUi = createTestUi({ S, t, esc, toast, sheet, confirmDlg, followerDeps, openMicSource, errorPopup, tone, endMark: (s, a) => indopak.endMark(s, a),
+  S.testUi = createTestUi({ S, t, esc, toast, sheet, confirmDlg, followerDeps, openMicSource, errorPopup, tone, endMark: (s, a) => indopak.endMark(s, a), paintTally,
     setLive: (on) => { S.testLive = on; $('rec').classList.toggle('is-on', on); setLive(); }, saveUi: (o) => { S.ui = { ...S.ui, ...o }; S.store.set('ui', S.ui); },
     goSettings: (g) => S.settingsUi.open(g), goProgress: (v) => { selectTab('progress'); showProgressView(v); }, refreshProgress: () => refreshProgress(), refreshTests: () => { if (S.pview === 'tests') $('pg-tests').innerHTML = S.goalsUi.testsHtml(); } });
   S.listenUi = createListenUi({ S, t, esc, toast, sheet, confirmDlg });

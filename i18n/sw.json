@@ -45,6 +45,8 @@
   "r.kind.skipped": "Imerukwa",
   "r.kind.changed": "Neno jingine limesomwa",
   "r.kind.added": "Neno la ziada limesomwa",
+  "r.kind.back": "Nyuma kupita kiwango",
+  "r.fixedLater": "Imerekebishwa baadaye",
   "r.kind.peek": "Kuchungulia",
   "r.listen": "Sikiliza",
   "r.remove": "Puuza",
@@ -58,6 +60,8 @@
   "r.empty": "Bado hakuna makosa.",
   "r.hintTip": "Kidokezo: onyesha neno linalofuata (shikilia kwa sehemu iliyobaki ya aya)",
   "r.blockBanner": "Soma neno jekundu kwa usahihi — kisha unaweza kuendelea.",
+  "r.fromHere": "Soma kuanzia hapa",
+  "r.tally": "Makosa: {m} · Sahihi: {a}% · Maneno: {w}",
   "r.lg.ok": "Sahihi",
   "r.lg.bad": "Kosa/imerukwa",
   "r.lg.peek": "Kidokezo/kuchungulia",
@@ -164,6 +168,8 @@
   "l.prev": "Aya iliyotangulia",
   "l.next": "Aya inayofuata",
   "l.idle": "Chagua cha kusikiliza kisha bonyeza ▶.",
+  "l.toCurrent": "Nenda kwenye aya inayosomwa",
+  "l.showPanel": "Onyesha vidhibiti",
   "l.loading": "Inapakia sauti…",
   "l.playing": "Aya {a} · mara {k} / {n}",
   "l.round": "Raundi {r}",
@@ -291,6 +297,7 @@
   "h.weekN": "Siku {n} zilizopita",
   "help.1": "<b>Bonyeza kitufe cha maikrofoni</b> na anza kusoma; programu inatambua sura yenyewe (unaweza pia kuichagua hapo juu). Kubonyeza <b>■</b> kunamaliza kipindi na kukihifadhi.",
   "help.2": "Maneno yanafunguka unaposoma: <span class=\"hz-ok\">kijani = sahihi</span>, <span class=\"hz-bad\">nyekundu = kosa/imerukwa</span> (kwa sauti ya onyo), <span class=\"hz-hint\">zambarau = kidokezo/kukwama</span>. Kisanduku cha buluu kinachomweka = neno unalopaswa kusoma sasa.",
+  "help.2b": "Mstari wa nukta chini ya neno jekundu = bado halijarekebishwa; bila mstari = ulilisoma vizuri baadaye, lakini bado linahesabiwa kosa.",
   "help.3": "Sitisha kwa kitufe cha <b>Sitisha</b>, tazama maneno mekundu na usikilize, kisha bonyeza kitufe kilekile kuendelea. Ukipenda, soma tena kuanzia aya ya awali kurekebisha kosa; programu itakufuata kutoka hapo.",
   "help.4": "Unapomaliza sura moja na kuanza inayofuata (au nyingine yoyote), programu inahamia huko yenyewe — inakufuata mradi unasoma.",
   "help.5": "<b>Kitufe cha jicho</b> kinabadilisha kati ya kusoma kutoka kwenye maandishi (maandishi yote yanaonekana) na kusoma kichwani (maandishi yamefichwa).",
@@ -623,10 +630,26 @@
    "help": "Juu = inagundua hata matamshi yanayokaribiana; chini = inavumilia zaidi",
    "sub": "Makosa gani yagunduliwe"
   },
-  "detect.noAdvance": {
-   "label": "Usiendelee hadi kosa lirekebishwe",
-   "help": "Neno likiwa jekundu, neno linalofuata halifunguki hadi usome kwa usahihi",
+  "detect.backAyahs": {
+   "label": "Unaweza kurudi nyuma kiasi gani",
+   "help": "Kusoma tena ndani ya kiwango hiki si kosa; kurudi nyuma zaidi huhesabiwa kosa moja",
+   "options": {
+    "0": "Aya hii pekee",
+    "1": "Aya 1 iliyotangulia",
+    "2": "Aya 2 zilizotangulia",
+    "3": "Aya 3 zilizotangulia",
+    "5": "Aya 5 zilizotangulia"
+   },
    "sub": "Makosa gani yagunduliwe"
+  },
+  "detect.noAdvance": {
+   "label": "Baada ya kosa",
+   "help": "Laini: kosa hubaki jekundu na usomaji huendelea. Kali: mahali hapasogei hadi usome kwa usahihi neno lililorukwa au lililokosewa.",
+   "sub": "Makosa gani yagunduliwe",
+   "options": {
+    "false": "Laini — niache niendelee",
+    "true": "Kali — simama hadi lirekebishwe"
+   }
   },
   "detect.teachOnRemove": {
    "label": "Kumbuka makosa yaliyopuuzwa",
@@ -648,10 +671,16 @@
    "label": "Aina ya sauti ya onyo",
    "sub": "Sauti ya onyo",
    "options": {
+    "sharp": "Milio miwili mikali",
     "two": "Milio miwili",
     "beep": "Mlio mmoja",
     "double": "Milio miwili ya kupiga"
    }
+  },
+  "detect.errorVolume": {
+   "label": "Sauti ya kosa",
+   "help": "Sauti ya kosa iwe kubwa kiasi gani; inategemea pia sauti ya simu",
+   "sub": "Sauti ya onyo"
   },
   "detect.vibrate": {
    "label": "Tetemeka kwa kosa",
@@ -953,6 +982,11 @@
    "label": "Sogeza pamoja",
    "sub": "Maandishi"
   },
+  "listen.hidePanel": {
+   "label": "Ficha vidhibiti wakati wa kucheza",
+   "help": "Uchezaji unapoanza, paneli ya chini hushuka; gusa chini au sitisha ili irudi",
+   "sub": "Maandishi"
+  },
   "listen.basmala": {
    "label": "Bismillah mwanzoni mwa sura",
    "help": "Unaposikiliza kuanzia aya 1 Bismillah inasomwa kwanza (isipokuwa sura Al-Fatiha na At-Tawba)",
@@ -1245,6 +1279,11 @@
   },
   "view.headStats": {
    "label": "Onyesha idadi ya sahihi, makosa na vidokezo",
+   "sub": "Taarifa juu"
+  },
+  "view.tally": {
+   "label": "Onyesha hesabu inayoendelea",
+   "help": "Huonyesha chini, unaposoma, makosa, usahihi na idadi ya maneno",
    "sub": "Taarifa juu"
   },
   "view.bnDigits": {

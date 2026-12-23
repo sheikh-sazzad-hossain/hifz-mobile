@@ -3,7 +3,7 @@
 import * as quran from '../core/quran.js';
 import * as alafasy from '../core/alafasy.js';
 import * as indopak from '../core/indopak.js';
-import { plan, unitAt } from '../core/listen-plan.js';
+import { plan, unitAt, contiguous, endOf } from '../core/listen-plan.js';
 import { resolve } from '../core/ranges.js';
 import { openPicker, specLabel } from './picker.js';
 import * as media from './media.js';
@@ -68,6 +68,7 @@ export function createListenUi(ctx) {
     }).join('');
     el.innerHTML = `<div class="ls-bar card"><button class="btn" data-lb="pick">${esc(t('l.pick'))}</button><span class="hp-note">${esc(parts)}</span><button class="btn" data-lb="off">${esc(t('l.offTitle'))}</button></div>
       <div id="ls-text" class="card"><div class="hz-text" data-live="0">${text || ''}</div></div><div class="hz-footer"></div>`;
+    line = null;
     paintHighlight();
     paintBar();
   }
@@ -75,6 +76,8 @@ export function createListenUi(ctx) {
   function paintBar() {
     const o = opts();
     const sl = get('listen.sleepMin');
+    const had = bar.contains(document.activeElement) ? document.activeElement : null;
+    handle.setAttribute('aria-label', t('l.showPanel'));
     bar.innerHTML = `<div class="pl-row"><button class="hz-tool" data-pb="prev" aria-label="${esc(t('l.prev'))}">${ICONS.next.replace('<svg', '<svg style="transform:scaleX(-1)"')}</button>
       <button class="hz-rec" data-pb="play" aria-label="${esc(L.playing && !L.paused ? t('l.pause') : t('l.play'))}">${L.playing && !L.paused ? ICONS.pause : ICONS.play}</button>
       <button class="hz-tool" data-pb="next" aria-label="${esc(t('l.next'))}">${ICONS.next}</button></div>
@@ -82,10 +85,76 @@ export function createListenUi(ctx) {
       <button class="chip" data-pc="repeatRange">${esc(o.repeatRange === 0 ? t('l.rangeChipInf') : t('l.rangeChip', { n: bn(o.repeatRange) }))}</button><button class="chip" data-pc="gap">${esc(t('l.gapChip', { s: num(o.gapAuto ? 0 : o.gapAyahS) }))}</button>
       <button class="chip" data-pc="sleep">${esc(t('l.sleepChip', { m: bn(sl) }))}</button></div>
       <div class="pl-status" role="status">${esc(statusText())} ${L.cur ? `<span class="st-badge">${esc(L.offline ? t('l.offline') : t('l.online'))}</span>` : ''}</div>`;
+    const key = had?.dataset.pb ? `[data-pb="${had.dataset.pb}"]` : had?.dataset.pc ? `[data-pc="${had.dataset.pc}"]` : null;
+    if (key) bar.querySelector(key)?.focus({ preventScroll: true });
+    syncDrawer();
   }
+
+  // ---- keep the recited line in view: line by line, a third of the way down the free height
+  const goBtn = document.createElement('button');
+  goBtn.type = 'button'; goBtn.id = 'ls-goto'; goBtn.className = 'btn'; goBtn.hidden = true;
+  document.body.append(goBtn);
+  let line = null; // offsetTop of the line last brought into view
+  let hold = 0; // set while the user is scrolling by hand
+  const panelTop = () => innerHeight - parseFloat(getComputedStyle(bar).bottom) - (bar.classList.contains('is-shut') ? handle.offsetHeight : bar.offsetHeight);
+  const placeGo = () => { goBtn.style.bottom = `${innerHeight - panelTop() + 8}px`; };
+  function follow() {
+    const x = L.target;
+    if (hold || !x?.isConnected || el.hidden || !get('listen.autoScroll')) return;
+    if (line !== null && Math.abs(x.offsetTop - line) < x.offsetHeight / 2) return;
+    line = x.offsetTop;
+    const top = document.querySelector('.hz-head-bar')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollBy({ top: x.getBoundingClientRect().top - top - (panelTop() - top) / 3, behavior: document.documentElement.dataset.motion === 'full' ? 'smooth' : 'auto' });
+  }
+  function release() { clearTimeout(hold); hold = 0; line = null; goBtn.hidden = true; }
+  function userScroll(e) {
+    const at = e.target instanceof Element ? e.target : document.body;
+    if (!L.playing || el.hidden || bar.contains(at) || at === handle || at.closest('.sheet, input, select, textarea')) return;
+    if (e.type === 'keydown' && !(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key === ' ' && !at.closest('button')))) return;
+    release();
+    hold = setTimeout(release, 5000);
+    goBtn.textContent = t('l.toCurrent');
+    goBtn.hidden = !get('listen.autoScroll');
+    placeGo();
+  }
+  for (const ev of ['wheel', 'touchmove', 'keydown']) window.addEventListener(ev, userScroll, { passive: true });
+  goBtn.addEventListener('click', () => { release(); follow(); });
+  addEventListener('resize', () => { line = null; });
+  document.addEventListener('visibilitychange', () => { line = null; });
+
+  // ---- the control panel slides away while the recitation plays; the handle brings it back
+  const handle = document.createElement('button');
+  handle.type = 'button'; handle.id = 'ls-handle'; handle.hidden = true;
+  document.body.append(handle);
+  let shutTimer = 0;
+  let running = false; // playing, not paused, and the panel may hide
+  function setShut(shut) {
+    bar.classList.toggle('is-shut', shut);
+    handle.hidden = !shut;
+    if (!goBtn.hidden) placeGo();
+  }
+  function shutIn(ms) {
+    clearTimeout(shutTimer);
+    if (running) shutTimer = setTimeout(() => { if (bar.querySelector(':focus-visible')) shutIn(4000); else setShut(true); }, ms);
+  }
+  function openPanel() { setShut(false); shutIn(4000); }
+  function syncDrawer() {
+    if (L.restarting || L.status === 'loading') return; // a restart or the next file loading leaves the panel as it is
+    const now = L.playing && !L.paused && L.status !== 'error' && get('listen.hidePanel');
+    if (now === running) return;
+    running = now;
+    if (running) shutIn(1500); else { clearTimeout(shutTimer); setShut(false); }
+  }
+  let downY = null;
+  handle.addEventListener('click', () => { openPanel(); bar.querySelector('[data-pb="play"]')?.focus({ preventScroll: true }); });
+  handle.addEventListener('pointerdown', (e) => { downY = e.clientY; });
+  handle.addEventListener('pointerup', (e) => { if (downY !== null && downY - e.clientY > 20) openPanel(); downY = null; }); // swipe up: no click follows
+  for (const ev of ['pointerdown', 'keydown', 'focusin']) bar?.addEventListener(ev, () => { if (!bar.classList.contains('is-shut')) shutIn(4000); });
 
   // ---- highlight
   function paintHighlight(unit = null) {
+    L.target = unit ? el.querySelector(`#ls-text [data-ls="${unit.s}"][data-la="${unit.a}"][data-lu="${Math.max(unit.u, 0)}"]`) : null;
+    follow();
     const mode = get('listen.highlight');
     el.querySelectorAll('#ls-text .hz-listen').forEach((x) => x.classList.remove('hz-listen'));
     if (!unit || mode === 'none') return;
@@ -96,52 +165,67 @@ export function createListenUi(ctx) {
       L.played.add(`${unit.s}:${unit.a}:${unit.u}`);
       if (get('listen.text') === 'reveal') hit.forEach((x) => x.classList.remove('hz-hid'));
     }
-    if (get('listen.autoScroll') && hit[0] && document.documentElement.dataset.live !== '1') {
-      const r = hit[0].getBoundingClientRect();
-      if (r.top < 120 || r.bottom > innerHeight - 220) window.scrollBy({ top: r.top - 160, behavior: document.documentElement.dataset.motion === 'full' ? 'smooth' : 'auto' });
-    }
   }
 
   // ---- playback
   const sleepMs = (ms, token) => new Promise((r) => { const id = setTimeout(r, ms); L.cancel = () => { clearTimeout(id); r(); }; if (token !== L.token) r(); });
   async function waitIfPaused(token) { while (L.paused && token === L.token) await new Promise((r) => resumeWaiters.push(r)); }
-  function segment(step, token) {
+  // Plays one step. `carry`: the audio is already running into this step, so it is not touched; if it can also run on into
+  // `next`, it is left playing at the end.
+  function segment(step, next, carry, token) {
     return new Promise((resolveSeg) => {
       const speed = () => get('listen.speed');
       const u = unitsOf(step.s, step.a || 1);
       const muted = media.isMuted();
+      const runOn = contiguous(step, next);
+      const end = endOf(step, next);
       let done = false;
-      let t0 = performance.now();
-      let base = step.from;
-      let tm = 0;
-      const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(tm); audio?.pause(); L.cancel = null; resolveSeg(); };
-      L.cancel = finish;
-      const now = () => (muted ? base + ((performance.now() - t0) / 1000) * speed() : audio.currentTime);
+      let pos = step.from; // the muted clock
+      let last = performance.now();
+      let unwatch = null;
+      const finish = (keep = false) => { if (done) return; done = true; cancelAnimationFrame(raf); unwatch?.(); if (!keep) audio?.pause(); L.cancel = null; L.resume = null; resolveSeg(); };
+      L.cancel = () => finish();
       const tickF = () => {
         if (done) return;
         if (token !== L.token) { finish(); return; }
-        if (L.paused) { raf = requestAnimationFrame(tickF); return; }
-        const cur = now();
-        if (cur >= step.to - 0.02) { finish(); return; }
-        if (!step.basmala && document.visibilityState === 'visible') { const i = unitAt(u.map((x) => [x.from, x.to]), cur); L.cur = { s: step.s, a: step.a, u: u.aligned ? i : (i >= 0 ? 0 : -1) }; if (!u.aligned) L.cur.u = -1; paintHighlight(L.cur.u >= 0 || get('listen.highlight') === 'ayah' ? { s: step.s, a: step.a, u: L.cur.u } : { s: step.s, a: step.a, u: -1 }); }
+        const t1 = performance.now();
+        if (muted && !L.paused) pos += ((t1 - last) / 1000) * speed();
+        last = t1;
+        if (muted && pos >= end) { finish(); return; }
+        if (!L.paused && !step.basmala && document.visibilityState === 'visible') { const cur = muted ? pos : audio.currentTime; const i = unitAt(u.map((x) => [x.from, x.to]), cur); L.cur = { s: step.s, a: step.a, u: u.aligned ? i : (i >= 0 ? 0 : -1) }; if (!u.aligned) L.cur.u = -1; paintHighlight(L.cur.u >= 0 || get('listen.highlight') === 'ayah' ? { s: step.s, a: step.a, u: L.cur.u } : { s: step.s, a: step.a, u: -1 }); }
         raf = requestAnimationFrame(tickF);
       };
+      const playing = () => { setPlayingText(step); paintBar(); raf = requestAnimationFrame(tickF); };
+      const watch = () => { unwatch = media.watchEnd(audio, end, () => finish(runOn)); };
+      // a pause() while the audio is still starting rejects play(): that is not an error
+      const play = () => audio.play().catch(() => { if (done || L.paused) return; L.status = 'error'; stop(false); });
       (async () => {
+        if (carry) { playing(); if (!muted) { L.resume = play; watch(); } return; }
         const url = alafasy.surahUrl(step.src ?? step.s);
         L.offline = await media.isCached(url);
-        if (muted) { L.status = 'playing'; setPlayingText(step); paintBar(); raf = requestAnimationFrame(tickF); return; }
+        if (done) return;
+        if (muted) { last = performance.now(); playing(); return; }
         audio ??= new Audio();
         audio.pause();
-        L.status = 'loading'; paintBar();
-        audio.src = await media.srcFor(url);
-        audio.preservesPitch = true;
-        audio.onerror = () => { L.status = 'error'; paintBar(); finish(); stop(false); };
-        audio.addEventListener('loadedmetadata', () => {
+        audio.onerror = () => { L.url = null; L.status = 'error'; paintBar(); finish(); stop(false); };
+        const start = () => {
+          if (done) return;
           audio.playbackRate = speed();
           audio.currentTime = step.from;
-          audio.play().then(() => { L.status = 'playing'; setPlayingText(step); paintBar(); raf = requestAnimationFrame(tickF); tm = setTimeout(() => finish(), ((step.to - step.from) / speed()) * 1000 + 400); }).catch(() => { L.status = 'error'; paintBar(); finish(); });
-        }, { once: true });
-        if (audio.readyState >= 1) audio.dispatchEvent(new Event('loadedmetadata'));
+          playing();
+          L.resume = play;
+          watch();
+          if (!L.paused) play();
+        };
+        if (L.url !== url) {
+          L.status = 'loading'; paintBar();
+          const src = await media.srcFor(url);
+          if (done) return;
+          L.url = url;
+          audio.src = src;
+          audio.preservesPitch = true;
+        }
+        if (audio.readyState >= 1) start(); else audio.onloadedmetadata = start;
       })();
     });
   }
@@ -154,7 +238,9 @@ export function createListenUi(ctx) {
   }
 
   async function run(fromIndex = 0) {
+    L.restarting = true;
     stop(false);
+    L.restarting = false;
     if (!L.ayahs.length) return;
     const token = ++L.token;
     L.playing = true; L.paused = false; L.started = L.started || Date.now(); L.status = 'loading';
@@ -164,22 +250,29 @@ export function createListenUi(ctx) {
     if (sleepMin) L.sleepTimer = setTimeout(() => { stop(true); toast(t('l.slept')); }, sleepMin * 60000);
     paintBar();
     let idx = fromIndex;
+    L.index = fromIndex; // at once, so two quick presses move two ayahs
     const list = L.ayahs.slice(fromIndex);
-    for (const st of plan(list, opts(), api)) {
+    const steps = plan(list, opts(), api);
+    let carry = false;
+    for (let st = steps.next().value, next; st; st = next) {
+      next = steps.next().value;
       if (token !== L.token) return;
       await waitIfPaused(token);
+      if (token !== L.token) return; // a second press of next can land during this await
       if (st.type === 'wait') {
         L.status = 'gap'; L.statusText = t('l.gap', { s: num(st.seconds) }); paintBar();
         await sleepMs(st.seconds * 1000, token);
       } else {
         L.plays++;
         L.index = L.ayahs.findIndex(([s, a]) => s === st.s && a === st.a);
-        await segment(st, token);
+        await segment(st, next, carry, token);
       }
+      carry = contiguous(st, next);
     }
     if (token === L.token) { L.status = 'ended'; L.playing = false; paintHighlight(); paintBar(); recordHistory(); wake(false); }
   }
   function stop(record = true) {
+    release();
     L.token++;
     L.cancel?.();
     audio?.pause();
@@ -203,7 +296,7 @@ export function createListenUi(ctx) {
   function togglePause() {
     if (!L.playing) { run(L.index ?? 0); return; }
     L.paused = !L.paused;
-    if (L.paused) { audio?.pause(); L.status = 'paused'; } else { audio?.play(); L.status = 'playing'; resumeWaiters.forEach((r) => r()); resumeWaiters = []; }
+    if (L.paused) { audio?.pause(); L.status = 'paused'; } else { L.resume?.(); L.status = 'playing'; resumeWaiters.forEach((r) => r()); resumeWaiters = []; }
     paintBar();
   }
   const jump = (d) => { const i = Math.max(0, Math.min(L.ayahs.length - 1, (L.index ?? 0) + d)); run(i); };
@@ -263,8 +356,11 @@ export function createListenUi(ctx) {
       S.settings.set(id, list[(i + 1) % list.length]);
       if (id === 'listen.speed' && audio) audio.playbackRate = get(id);
       paintBar();
+      shutIn(4000);
     }
   });
+  // registered after the handler above, so a press on next/previous keeps the panel up for the full 4 s
+  bar?.addEventListener('click', (e) => { if (!e.target.closest('[data-pb="play"]')) shutIn(4000); }); // play keeps its own 1.5 s
   if ('mediaSession' in navigator) {
     const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* unsupported */ } };
     set('play', () => togglePause()); set('pause', () => togglePause()); set('previoustrack', () => jump(-1)); set('nexttrack', () => jump(1));

@@ -10,6 +10,8 @@ const MODEL_DIR = path.join(ROOT, 'models', 'quran-asr-tiny');
 
 let ortPromise;
 const sessions = new Map(); // one model session per thread count
+// On Windows node can hang for good while it exits with a live session (seen when many test files run side by side). This may not be the whole cure.
+process.once('beforeExit', () => Promise.all([...sessions.values()].map(async (s) => (await s).release())));
 
 async function getSession(threads) {
   ortPromise ??= import('onnxruntime-node');
